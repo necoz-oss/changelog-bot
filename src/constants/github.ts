@@ -11,6 +11,12 @@ export const GITHUB_METADATA_CONCURRENCY = 4;
 
 export const GITHUB_API_BASE_DEFAULT = 'https://api.github.com';
 
+/**
+ * Git hosts of GitHub.com remotes.
+ * WHY: `ssh.github.com` serves SSH on port 443 for networks that block port 22.
+ */
+export const GITHUB_GIT_HOSTS = ['github.com', 'ssh.github.com'] as const;
+
 // GitHub App JWT parameters
 export const GITHUB_APP_JWT_SKEW_SECONDS = 60; // allow small clock drift
 export const GITHUB_APP_JWT_TTL_SECONDS = 10 * 60; // 10 minutes per guidance

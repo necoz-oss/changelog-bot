@@ -73,7 +73,7 @@ Env vars (see README for full list):
 
 - `GITHUB_TOKEN` required to open a PR (not needed for `--dry-run`)
 - `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` optional
-- `REPO_FULL_NAME` optional, assists link resolution
+- `REPO_FULL_NAME` optional, assists link resolution; when it and `GITHUB_REPOSITORY` are unset, the CLI reads the `origin` remote
 
 ## Coding Style
 

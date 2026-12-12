@@ -76,7 +76,7 @@ export async function resolveChangelogRunInput({
   const provider = deps.providerFactory(cli.provider, appConfig.providers);
   const releasePlan = deps.resolveReleasePlan(
     cli,
-    deps.getRepoFullName(appConfig),
+    deps.getRepoFullName(appConfig, cli.repoPath),
   );
   const { owner, repo, repoPath, changelogPath, releaseRef, version, prevRef } =
     releasePlan;

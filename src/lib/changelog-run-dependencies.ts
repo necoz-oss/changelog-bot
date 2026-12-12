@@ -41,7 +41,7 @@ function defaultWriteStdout(content: string): void {
 export type ChangelogRunDependencies = {
   /** Factory for the selected LLM provider. */
   providerFactory: typeof providerFactory;
-  /** Resolve repository slug from config/environment. */
+  /** Resolve repository slug from config/environment, else the `origin` remote. */
   getRepoFullName: typeof getRepoFullName;
   /** Resolve release refs and metadata. */
   resolveReleasePlan: typeof resolveReleasePlan;
