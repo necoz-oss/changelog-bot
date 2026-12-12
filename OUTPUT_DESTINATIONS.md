@@ -118,7 +118,7 @@ In the composite Action and the reusable workflow, the same check runs with `che
 
 ## Repository identity and authentication
 
-When running the CLI directly outside GitHub Actions, repository identity may need to be supplied through `REPO_FULL_NAME` in `owner/repo` format if it cannot be inferred automatically.
+When running the CLI directly outside GitHub Actions, the repository identity (`owner/repo`) comes from `REPO_FULL_NAME`, then `GITHUB_REPOSITORY`, then the `origin` remote of `--repo-path`. Reading `origin` works the same for every destination and mode, makes no network call, and never uses credentials stored in the remote URL. In a fork clone `origin` is your fork; set `REPO_FULL_NAME` to target another repository. See [Repository identity](README.md#repository-identity) for the supported remote formats and shell examples.
 
 Pull-request creation requires GitHub authentication with the necessary write permissions. File and stdout destinations do not require GitHub write authentication. However, private repositories and authenticated GitHub API lookups may still require credentials.
 

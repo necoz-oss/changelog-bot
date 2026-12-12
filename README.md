@@ -480,13 +480,77 @@ Bring your own keys and tokens as needed—`changelog-bot` only asks for what it
   - `XAI_API_KEY` (optional)
   - `TYPESAFE_API_KEY` (optional; required only with `--why-engine jev`)
   - `REPO_FULL_NAME` (optional, `owner/repo`; used for link resolution)
-  - `GITHUB_REPOSITORY` (fallback for `REPO_FULL_NAME`)
+  - `GITHUB_REPOSITORY` (fallback for `REPO_FULL_NAME`; when neither is set, the CLI reads the `origin` remote, see [Repository identity](#repository-identity))
   - `GITHUB_API_BASE` (fallback for `CHANGELOG_BOT_API_BASE`)
   - `OPENAI_MODEL` (optional; defaults to `gpt-4o-mini`)
   - `ANTHROPIC_MODEL` (optional; defaults to `claude-3-5-sonnet-20240620`)
   - `GEMINI_MODEL` (optional; defaults to `gemini-3.5-flash`)
   - `XAI_MODEL` (optional; defaults to `grok-4.7`)
   - `TYPESAFE_MODEL` (optional; defaults to `jev-latest`)
+
+### Repository identity
+
+Compare links and pull requests need the repository as `owner/repo`. The CLI
+uses the first of these that is set:
+
+1. `REPO_FULL_NAME`
+2. `GITHUB_REPOSITORY`, which GitHub Actions always sets (the composite action
+   also passes `REPO_FULL_NAME`)
+3. The `origin` remote of `--repo-path` (default `.`)
+
+A set value is used as written, so an invalid one such as
+`REPO_FULL_NAME=invalid` fails instead of being replaced by the remote. An empty
+value counts as unset.
+
+The remote is read with `git remote get-url --all origin`, which reads only the
+local Git configuration (`url.<base>.insteadOf` rewrites included). Nothing is
+fetched, the Git configuration is not changed, and credentials in the URL are
+never printed or used: GitHub authentication still comes only from
+`GITHUB_TOKEN` or the GitHub App variables.
+
+| Remote form | Example                               |
+| ----------- | ------------------------------------- |
+| HTTPS       | `https://github.com/OWNER/REPO.git`   |
+| SSH         | `ssh://git@github.com/OWNER/REPO.git` |
+| SCP-style   | `git@github.com:OWNER/REPO.git`       |
+
+The `.git` suffix and a trailing slash are optional. The host must belong to the
+GitHub API the CLI uses:
+
+- `github.com`, or `ssh.github.com` (GitHub's SSH over port 443), with the default API.
+- GitHub Enterprise Server: the host of `CHANGELOG_BOT_API_BASE` or `GITHUB_API_BASE`, so `https://ghe.example.com/api/v3` accepts remotes on `ghe.example.com`.
+- GHE.com: the API host without `api.`, so `https://api.acme.ghe.com` accepts remotes on `acme.ghe.com`.
+
+On GitHub Enterprise this only decides which repository is used; compare links
+are built the same way as when `REPO_FULL_NAME` is set.
+
+Other hosts, local paths, `file://` URLs, extra path segments and SSH host
+aliases from `~/.ssh/config` are not read as GitHub repositories, and every URL
+of `origin` must name the same repository. In a fork clone, `origin` is your
+fork, the same remote `--output pull-request` pushes to; set `REPO_FULL_NAME`
+to target another repository. When no source gives a repository, the CLI exits
+with code `64` and says why, without printing the remote URL.
+
+npm and pnpm scripts inherit the variable from the shell that runs them, so a
+`package.json` script such as
+`"changelog": "changelog-bot --no-ai --output file --release-tag HEAD --release-name 1.2.0"`
+needs no change:
+
+```sh
+# bash or zsh
+REPO_FULL_NAME=owner/repo npm run changelog
+```
+
+```powershell
+# PowerShell
+$env:REPO_FULL_NAME = "owner/repo"; npm run changelog
+```
+
+```bat
+:: cmd
+set REPO_FULL_NAME=owner/repo
+npm run changelog
+```
 
 ### Fallback behavior (when AI is unavailable)
 
@@ -809,8 +873,10 @@ Fine-grained PATs and GitHub Apps need repository Contents and Pull requests
 read/write access. Add Issues read/write only when labels should be applied.
 Metadata read is included by GitHub Apps.
 
-Set `REPO_FULL_NAME` manually only when running the CLI directly outside GitHub
-Actions. The composite action sets it from `github.repository`.
+Outside GitHub Actions, the CLI reads the repository from the `origin` remote
+when `REPO_FULL_NAME` and `GITHUB_REPOSITORY` are unset; see
+[Repository identity](#repository-identity). The composite action sets
+`REPO_FULL_NAME` from `github.repository`.
 
 ### GitHub App authentication
 
@@ -873,6 +939,7 @@ Notes
 - `Resource not accessible by integration`: add `contents: write` and `pull-requests: write` to the job. For reusable workflows, add them on the calling job.
 - Label warning: the PR was created, but labels were skipped. Add `issues: write` for direct Action/CLI runs, or pass a PAT/GitHub App token with Issues write access to the reusable workflow.
 - `GitHub authentication is required to create PR`: non-dry-run mode needs `GITHUB_TOKEN`, a PAT, or GitHub App credentials. Dry-run mode does not create a PR.
+- `REPO_FULL_NAME or GITHUB_REPOSITORY is required (owner/repo)`: outside GitHub Actions the CLI reads `owner/repo` from the `origin` remote of `--repo-path`, and the rest of the message says why it could not (not a Git repository, no `origin`, a host that is not the configured GitHub, a URL that is not `OWNER/REPO`, or `origin` URLs for different repositories). Set `REPO_FULL_NAME` as shown in [Repository identity](#repository-identity).
 - GitHub App JWT or private key errors: use `CHANGELOG_BOT_APP_ID` and `CHANGELOG_BOT_APP_PRIVATE_KEY`, keep the PEM unencrypted, and preserve newlines or use escaped `\n`.
 - Missing release notes or PR titles: use `actions/checkout` with `fetch-depth: 0`, pass `release-body`, and provide GitHub auth for private repositories.
 - AI key missing: the CLI falls back by default. Set the matching provider key, use `require-provider: 'true'` to fail instead, or use `no-ai: 'true'` intentionally.

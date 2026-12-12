@@ -68,6 +68,46 @@ export function tryRun(args: readonly string[], cwd?: string): string | null {
   }
 }
 
+/** Remote names and one remote's fetch URLs, read from local configuration. */
+export type GitRemoteSnapshot = {
+  /** Configured remote names, as `git remote` lists them. */
+  remoteNames: string[];
+  /** Fetch URLs of the requested remote; empty when it is not configured. */
+  urls: string[];
+};
+
+function splitOutputLines(output: string): string[] {
+  return output
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Read a repository's remote names and the fetch URLs of one remote.
+ * WHY: `git remote` and `git remote get-url` read local configuration only
+ * (with `url.<base>.insteadOf` applied), so this never contacts a remote,
+ * prompts for credentials, or changes Git configuration.
+ * @param remoteName Remote whose URLs to read, such as `origin`.
+ * @param cwd Repository directory.
+ * @returns Remote names and URLs, or null when Git cannot read a repository at `cwd`.
+ */
+export function tryReadRemote(
+  remoteName: string,
+  cwd: string,
+): GitRemoteSnapshot | null {
+  assertSafeGitRef(remoteName, 'remote name');
+  const remoteList = tryRun(['remote'], cwd);
+  if (remoteList === null) return null;
+  const remoteNames = splitOutputLines(remoteList);
+  if (!remoteNames.includes(remoteName)) return { remoteNames, urls: [] };
+  const urlList = tryRun(['remote', 'get-url', '--all', remoteName], cwd);
+  return {
+    remoteNames,
+    urls: urlList === null ? [] : splitOutputLines(urlList),
+  };
+}
+
 /** Detect the latest tag, or null when none. */
 export function tryDetectLatestTag(cwd?: string): string | null {
   return tryRun(['describe', '--tags', '--abbrev=0'], cwd);
