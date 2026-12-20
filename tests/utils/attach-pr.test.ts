@@ -213,6 +213,27 @@ describe('attachPrNumbers', () => {
     },
   );
 
+  test.each(['\n', '\r\n'])(
+    'preserves longer indented tilde fences and matches bullets after they close (%j)',
+    (lineEnding) => {
+      const lines = [
+        '  ~~~~md `example`',
+        '- Add feature',
+        '  ~~~',
+        '- Add feature',
+        '  ~~~~~ \t',
+        '- Add feature',
+        '',
+      ];
+      const expected = [...lines];
+      expected[5] = '- Add feature (#42)';
+
+      expect(
+        attachPrNumbers(lines.join(lineEnding), { 'Add feature': 42 }),
+      ).toBe(expected.join(lineEnding));
+    },
+  );
+
   test.each([undefined, { owner: 'octo', repo: 'repo' }])(
     'preserves CRLF around fenced blocks and linked bullets with repo %p',
     (repo) => {
