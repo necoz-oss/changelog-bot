@@ -1,5 +1,10 @@
 const DIFF_FILE_HEADER = ['--- a/CHANGELOG.md', '+++ b/CHANGELOG.md'];
 
+function splitChangelogLines(text: string): string[] {
+  // Splitting '' would invent a blank line. Keep all blank lines in nonempty text.
+  return text === '' ? [] : text.split('\n');
+}
+
 /**
  * Create a simple unified-style diff between two strings.
  * @param oldText Original text (left side).
@@ -21,8 +26,8 @@ export function diffChangelog(oldText: string, newText: string): string {
  * @returns Diff lines, each prefixed with ` ` (context), `-` (removed) or `+` (added).
  */
 export function diffChangelogLines(oldText: string, newText: string): string[] {
-  const oldLines = oldText.split('\n');
-  const newLines = newText.split('\n');
+  const oldLines = splitChangelogLines(oldText);
+  const newLines = splitChangelogLines(newText);
 
   const oldLen = oldLines.length;
   const newLen = newLines.length;
@@ -30,9 +35,6 @@ export function diffChangelogLines(oldText: string, newText: string): string[] {
   // Fast paths / early returns
   if (oldText === newText) {
     return oldLines.map((line) => ' ' + line);
-  }
-  if (oldLen === 0 && newLen === 0) {
-    return [];
   }
   if (oldLen === 0) {
     return newLines.map((line) => '+' + line);
