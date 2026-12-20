@@ -140,10 +140,8 @@ jobs:
           echo "::error::@nyaomaru/changelog-bot@${version} is not available after 5 minutes"
           exit 1
 
-      # WHY: Actions does not redirect the previous owner. Callers of this
-      # reusable workflow should pin @main after this file is merged. Existing
-      # release tags still reference nyaomaru/changelog-bot and stay unchanged.
-      # The floating v0 ref follows this workflow's action major until #420.
+      # WHY: This is the compatibility workflow for v0 callers. GitHub Actions
+      # requires a literal `uses` ref, so v1 has its own versioned workflow file.
       - name: Run changelog bot action
         uses: necoz-oss/changelog-bot@v0
         with:

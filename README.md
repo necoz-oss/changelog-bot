@@ -77,7 +77,7 @@ jobs:
 
 The job log shows the proposed changelog. `dry-run: 'true'` writes no file, pushes no branch, and opens no PR. `no-ai: 'true'` skips provider calls on purpose, even when a key exists, so the output is deterministic.
 
-The example pins `npm-version` to `0.13.1` because the Action's `latest` default can select a newer major CLI. Update that pin when you upgrade the Action.
+The example pins `npm-version` to `0.13.1` for an immutable CLI selection. When omitted, the Action derives the npm major from its own `@vN` ref and selects `N.x`.
 
 If you leave out `no-ai` and the selected provider key is missing, the run still produces deterministic output. The fallback reason is reported, and a published PR body notes it. Use `require-provider: 'true'` to fail instead, or `fail-on-llm-error: 'true'` to fail when a provider call fails. See [Fallback behavior](#fallback-behavior-when-ai-is-unavailable) for the full matrix.
 
@@ -668,12 +668,16 @@ GitHub Actions does not follow repository redirects for actions or reusable
 workflows. A web or git redirect from `nyaomaru/changelog-bot` does not make an
 old `uses:` line work. The npm package remains `@nyaomaru/changelog-bot`.
 
-After this change is merged:
+Current versioned entry points:
 
-1. Point composite Actions at `necoz-oss/changelog-bot@v0`, or at a specific tag such as `necoz-oss/changelog-bot@v0.11.0`. Those existing tags install `@nyaomaru/changelog-bot` and do not name the old owner in `action.yml`.
-2. Point reusable workflows at `necoz-oss/changelog-bot/.github/workflows/changelog.yaml@main`. On `main`, that workflow calls `necoz-oss/changelog-bot@v0`.
-3. Do not pin the reusable workflow to the current `v0` tag or to `v0.11.0`. Those tags still contain `uses: nyaomaru/changelog-bot@v0`, and Actions will not redirect it. Merging does not rewrite existing tags.
-4. The next published `v0.x.x` release moves the floating `v0` tag to that release commit. `v1.x.x` releases leave `v0` where it is. Until that `v0.x.x` release exists, keep reusable-workflow callers on `@main`.
+- Composite Action: `necoz-oss/changelog-bot@v0` / `@v1`, or an immutable release such as `@v1.0.0`.
+- v0 reusable workflow: `.github/workflows/changelog.yaml@v0`.
+- v1 reusable workflow: `.github/workflows/changelog-v1.yaml@v1`.
+
+The workflow files use literal Action refs because GitHub Actions does not
+allow expressions in `uses:`. The separate v1 path keeps older v0 workflow
+consumers on the v0 Action. Pin reusable workflows to a matching major tag or
+an immutable release tag; using `@main` follows unreleased changes.
 
 ### Release published workflow
 
@@ -703,7 +707,7 @@ jobs:
           release-tag: ${{ github.event.release.tag_name }}
           release-name: ${{ github.event.release.tag_name }}
           release-body: ${{ github.event.release.body }}
-          # npm-version: 0.5.x
+          # npm-version: 0.13.1 # optional immutable CLI pin; omitted selects 0.x for @v0
           # minimum-package-age-days: '2'
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -803,7 +807,7 @@ hand over.
 ```yaml
 jobs:
   changelog:
-    uses: necoz-oss/changelog-bot/.github/workflows/changelog.yaml@main
+    uses: necoz-oss/changelog-bot/.github/workflows/changelog-v1.yaml@v1
     permissions:
       contents: write
       pull-requests: write
@@ -819,7 +823,7 @@ jobs:
       # instructions_file: .github/changelog-instructions.md
       # heading_link_style: inline
       # full_changelog: 'false'
-      # npm_version: 0.5.x
+      # npm_version: 1.2.3 # optional immutable CLI pin; omitted selects 1.x for @v1
       # minimum_package_age_days: '2'
       # dry_run: 'true'
       # dry_run_json_report: 'true'
@@ -874,7 +878,7 @@ precedence are treated as the public compatibility contract.
 | WHY chars per PR        | `--why-max-chars-per-pr`                             | `why-max-chars-per-pr`     | `why_max_chars_per_pr`     | `whyMaxCharsPerPr`, default `800`                           |
 | WHY confidence          | `--why-confidence`                                   | `why-confidence`           | `why_confidence`           | `whyConfidence`, default `medium`                           |
 | WHY label               | `--why-label`                                        | `why-label`                | `why_label`                | `whyLabel`, default `Why`                                   |
-| CLI package version     | none                                                 | `npm-version`              | `npm_version`              | Action-only, default `latest`                               |
+| CLI package version     | none                                                 | `npm-version`              | `npm_version`              | Action-only, default `Action ref major range` (`N.x`)       |
 | Package age guard       | none                                                 | `minimum-package-age-days` | `minimum_package_age_days` | Action-only, default `0`                                    |
 
 Outputs:
@@ -1099,8 +1103,10 @@ npx @nyaomaru/changelog-bot --help
   Ubuntu; the reusable workflow also runs on `ubuntu-latest`. Other supported
   Node lines and operating systems are not covered by that CI matrix.
 - To pin versions:
-  - Action: use a major tag (`uses: necoz-oss/changelog-bot@v0`) or a specific ref (e.g., `@v0.1.2`).
-  - Action + CLI pin: set `npm-version` input (e.g., `npm-version: 0.1.2`). Set `minimum-package-age-days` to a positive value when you want pnpm to block newly published package versions.
+  - Action: use a floating major (`uses: necoz-oss/changelog-bot@v1`) or immutable release (`@v1.0.0`).
+  - Reusable workflow: use `.github/workflows/changelog-v1.yaml@v1` or pin the same path to an immutable release tag.
+  - CLI: omission selects `1.x` for an Action ref beginning with `v1`; set `npm-version: 1.2.3` to pin an immutable CLI release. Explicit dist-tags and ranges are also accepted and may intentionally select another major.
+  - Set `minimum-package-age-days` to a positive value when you want pnpm to block newly published package versions.
   - npx: `npx @nyaomaru/changelog-bot@0.1.2 ...`.
 - From `v1` onward, we follow SemVer: no breaking changes without a major version bump.
 
@@ -1122,17 +1128,19 @@ WHY engine, its TypeSafe integration and confidence thresholds are experimental
 and may change within v1. There are currently no deprecated CLI options.
 New optional options can be added in minor releases; incompatible changes to
 stable surfaces require a major release. Consumers migrating from v0 should
-review release notes, pin both the Action ref and `npm-version`, check any
+review release notes, pin the Action and reusable workflow to matching v1
+refs, optionally pin `npm-version` to an immutable CLI release, check any
 config against the schema shipped with that version, and run `--check` or a
 dry run before upgrading CI.
 
-Before publishing v1, the release process must establish and test a floating
-`v1` tag that moves only for v1 releases, make the v1 reusable workflow call
-the v1 Action, and ensure its default npm version cannot select a later major.
-Today the workflow calls `@v0`, the tag automation moves only `v0`, and the
-Action's `latest` npm default can cross major versions. A pinned Action ref
-alone therefore does not pin the CLI; set `npm-version` explicitly. The `v0`
-tag remains on the last eligible v0 release when v1 is published.
+Stable published `vN.x.y` releases update only `vN`. Prereleases do not move a
+major tag. Updates use a compare-and-swap lease and refuse to move backward
+when an older release is rerun. The release tag event is independent of npm
+publication, so maintainers must verify that the matching package was
+published before publishing the GitHub Release. Omitted `npm-version` uses
+the Action ref major's `N.x` range; explicit values override that selector and
+can intentionally choose another major. Use an immutable CLI pin when strict
+reproducibility is required.
 
 <p align="center">
     <img src="https://raw.githubusercontent.com/necoz-oss/changelog-bot/main/public/ChangelogBot_text.png" width="600px" align="center" alt="changelog-bot text" />
