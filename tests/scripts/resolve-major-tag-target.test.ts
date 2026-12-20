@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { afterEach, describe, expect, test } from '@jest/globals';
 import {
   parseReleaseTag,
@@ -38,11 +39,26 @@ function createRemote(): { local: string; remote: string } {
   return { local, remote };
 }
 
-function publishRelease(local: string, version: string): string {
+function publishRelease(
+  local: string,
+  version: string,
+  immutableTagKind: 'annotated' | 'lightweight' = 'lightweight',
+): string {
   writeFileSync(join(local, `${version}.txt`), `${version}\n`);
   git(local, ['add', '.']);
   git(local, ['commit', '-m', `release ${version}`]);
-  git(local, ['tag', `v${version}`]);
+  if (immutableTagKind === 'annotated') {
+    git(local, [
+      'tag',
+      '-a',
+      `v${version}`,
+      'HEAD',
+      '-m',
+      `release ${version}`,
+    ]);
+  } else {
+    git(local, ['tag', `v${version}`]);
+  }
   git(local, ['push', 'origin', 'HEAD', `refs/tags/v${version}`]);
   return git(local, ['rev-parse', 'HEAD']);
 }
@@ -145,6 +161,116 @@ describe('major tag release lifecycle', () => {
     );
     expect(git(remote, ['rev-parse', 'refs/tags/v1^{commit}'])).toBe(
       initialCommit,
+    );
+  });
+
+  test.each([
+    ['lightweight', 'lightweight'],
+    ['lightweight', 'annotated'],
+    ['annotated', 'lightweight'],
+    ['annotated', 'annotated'],
+  ])(
+    'recognizes an existing %s floating tag with a %s immutable release tag',
+    (floatingTagKind, immutableTagKind) => {
+      const { local, remote } = createRemote();
+      directories.push(join(local, '..'));
+      publishRelease(
+        local,
+        '1.0.0',
+        immutableTagKind as 'annotated' | 'lightweight',
+      );
+      const releaseCommit = git(local, ['rev-parse', 'HEAD']);
+      if (floatingTagKind === 'annotated') {
+        git(local, ['tag', '-a', 'v1', releaseCommit, '-m', 'floating v1']);
+      } else {
+        git(local, ['tag', 'v1', releaseCommit]);
+      }
+      git(local, ['push', 'origin', 'refs/tags/v1']);
+
+      expect(updateMajorTag(local, 'v1.0.0')).toMatchObject({
+        action: 'unchanged',
+      });
+      publishRelease(
+        local,
+        '1.1.0',
+        immutableTagKind as 'annotated' | 'lightweight',
+      );
+      expect(updateMajorTag(local, 'v1.1.0')).toMatchObject({
+        action: 'updated',
+      });
+      expect(git(remote, ['rev-parse', 'refs/tags/v1^{commit}'])).toBe(
+        git(local, ['rev-parse', 'v1.1.0^{commit}']),
+      );
+    },
+  );
+
+  test('fails closed when multiple immutable releases point at the floating target', () => {
+    const { local, remote } = createRemote();
+    directories.push(join(local, '..'));
+    const releaseCommit = publishRelease(local, '1.1.0');
+    git(local, ['tag', '-a', 'v1.2.0', releaseCommit, '-m', 'alias release']);
+    git(local, ['tag', '-a', 'v1', releaseCommit, '-m', 'floating v1']);
+    git(local, [
+      'push',
+      'origin',
+      'refs/tags/v1.1.0',
+      'refs/tags/v1.2.0',
+      'refs/tags/v1',
+    ]);
+
+    expect(() => updateMajorTag(local, 'v1.1.0')).toThrow(
+      'points at multiple stable immutable release tags',
+    );
+    expect(git(remote, ['rev-parse', 'refs/tags/v1^{commit}'])).toBe(
+      releaseCommit,
+    );
+  });
+
+  test('rejects a stale force-with-lease when a concurrent release advances the major', () => {
+    const { local, remote } = createRemote();
+    directories.push(join(local, '..'));
+    publishRelease(local, '1.0.0');
+    updateMajorTag(local, 'v1.0.0');
+    const expectedOld = git(remote, ['rev-parse', 'refs/tags/v1']);
+    publishRelease(local, '1.1.0');
+
+    const competitor = join(local, '..', 'competitor');
+    git(join(local, '..'), ['clone', remote, competitor]);
+    git(competitor, ['config', 'user.name', 'Changelog Bot Test']);
+    git(competitor, ['config', 'user.email', 'changelog-bot@example.com']);
+    const competingCommit = publishRelease(competitor, '1.2.0');
+    git(competitor, [
+      'tag',
+      '-fa',
+      'v1',
+      competingCommit,
+      '-m',
+      'concurrent release',
+    ]);
+    git(competitor, ['push', 'origin', '+refs/tags/v1:refs/tags/v1']);
+
+    const staleTarget = git(local, ['rev-parse', 'v1.1.0^{commit}']);
+    git(local, ['tag', '-fa', 'v1', staleTarget, '-m', 'stale update']);
+    const stalePush = spawnSync(
+      'git',
+      [
+        'push',
+        'origin',
+        `--force-with-lease=refs/tags/v1:${expectedOld}`,
+        'refs/tags/v1:refs/tags/v1',
+      ],
+      { cwd: local, encoding: 'utf8' },
+    );
+    expect(stalePush.status).not.toBe(0);
+    expect(stalePush.stderr).toContain('stale info');
+    expect(
+      readFileSync(
+        join(process.cwd(), 'scripts/resolve-major-tag-target.mjs'),
+        'utf8',
+      ),
+    ).toContain('`--force-with-lease=${majorRef}:${expectedOld}`');
+    expect(git(remote, ['rev-parse', 'refs/tags/v1^{commit}'])).toBe(
+      competingCommit,
     );
   });
 

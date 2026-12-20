@@ -52,12 +52,13 @@ export function updateMajorTag(repositoryPath, releaseTag, remote = 'origin') {
     const stableVersions = git(['tag', '--points-at', currentCommit, '--list', `v${release.major}.*.*`])
       .split('\n')
       .filter((tag) => tag && /^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(tag));
-    const currentVersion = stableVersions.sort((left, right) => {
-      const a = parseReleaseTag(left);
-      const b = parseReleaseTag(right);
-      return a.minor - b.minor || a.patch - b.patch;
-    }).at(-1) ?? null;
-    if (!currentVersion) throw new Error(`${majorTag} does not point at a stable immutable release tag; refusing to move it`);
+    if (stableVersions.length === 0) {
+      throw new Error(`${majorTag} does not point at a stable immutable release tag; refusing to move it`);
+    }
+    if (stableVersions.length > 1) {
+      throw new Error(`${majorTag} points at multiple stable immutable release tags (${stableVersions.join(', ')}); refusing to guess`);
+    }
+    const [currentVersion] = stableVersions;
     if (currentVersion === releaseTag) {
       if (currentCommit === releaseCommit) return { action: 'unchanged', major: release.major, releaseTag };
       throw new Error(`Immutable release tag ${releaseTag} conflicts with the current ${majorTag} target`);

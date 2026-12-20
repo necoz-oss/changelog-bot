@@ -1133,11 +1133,12 @@ refs, optionally pin `npm-version` to an immutable CLI release, check any
 config against the schema shipped with that version, and run `--check` or a
 dry run before upgrading CI.
 
-Stable published `vN.x.y` releases update only `vN`. Prereleases do not move a
-major tag. Updates use a compare-and-swap lease and refuse to move backward
-when an older release is rerun. The release tag event is independent of npm
-publication, so maintainers must verify that the matching package was
-published before publishing the GitHub Release. Omitted `npm-version` uses
+Stable GitHub Release events for `vN.x.y` update only `vN`. Prereleases do not
+move a major tag. Updates use a compare-and-swap lease and refuse to move
+backward when an older release is rerun. Git tags alone cannot prove that a
+GitHub Release was published or that the matching npm package was published.
+The tag workflow runs only on the GitHub Release event, and maintainers must
+verify npm publication before publishing that release. Omitted `npm-version` uses
 the Action ref major's `N.x` range; explicit values override that selector and
 can intentionally choose another major. Use an immutable CLI pin when strict
 reproducibility is required.
