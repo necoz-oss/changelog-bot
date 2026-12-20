@@ -2,6 +2,25 @@
 import { test, expect } from '@jest/globals';
 import { diffChangelog, diffChangelogLines } from '@/lib/changelog.js';
 
+test('adding content to an empty changelog emits only additions', () => {
+  expect(diffChangelogLines('', '# Changelog')).toEqual(['+# Changelog']);
+});
+
+test('removing all content from a changelog emits only removals', () => {
+  expect(diffChangelogLines('# Changelog', '')).toEqual(['-# Changelog']);
+});
+
+test('two empty changelogs have no diff body but keep the file headers', () => {
+  expect(diffChangelogLines('', '')).toEqual([]);
+  expect(diffChangelog('', '')).toBe('--- a/CHANGELOG.md\n+++ b/CHANGELOG.md');
+});
+
+test('blank lines in nonempty content are added or removed with the text', () => {
+  const text = 'first\n\nlast\n';
+  expect(diffChangelogLines('', text)).toEqual(['+first', '+', '+last', '+']);
+  expect(diffChangelogLines(text, '')).toEqual(['-first', '-', '-last', '-']);
+});
+
 test('emits only context lines when texts are identical', () => {
   const oldText = ['# Changelog', '', '## [v1.0.0]', '- init'].join('\n');
   const newText = oldText;
