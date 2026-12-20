@@ -319,6 +319,7 @@ describe('public contract parity', () => {
             INPUT_CHECK: input,
             INPUT_HEADING_LINK_STYLE: headingStyle,
             INPUT_FULL_CHANGELOG: fullChangelog,
+            ACTION_REF: 'v1',
             INPUT_RELEASE_BODY: unsafeDiagnostic,
             INPUT_INSTRUCTIONS: unsafeDiagnostic,
             CONTRACT_ARGS: argsPath,
@@ -704,10 +705,9 @@ const PUBLIC_OPTIONS: readonly PublicOption[] = [
     actionInput: 'npm-version',
     workflowInput: 'npm_version',
     kind: 'action-only',
-    defaultValue: 'latest',
-    actionDefault: 'latest',
+    defaultValue: 'Action ref major range',
     exception:
-      'Action-only: picks the package version; the reusable workflow declares no default and the action reads an empty value as latest',
+      'Action-only: omitted npm-version is derived from github.action_ref; explicit dist-tags, ranges, and immutable versions override it',
   },
   {
     purpose: 'Package age guard',
@@ -1116,15 +1116,21 @@ function actionRunCases(): ActionRunCase[] {
         break;
     }
   }
-  // WHY: the reusable workflow forwards an omitted npm_version as an empty
-  // value, which the action resolves to `latest` (README, CLI package version).
+  // WHY: workflow_call preserves omission as an empty string; the composite
+  // action derives the matching npm major from github.action_ref.
   cases.push(
-    { input: 'npm-version', value: '', flags: [], packageVersion: 'latest' },
+    { input: 'npm-version', value: '', flags: [] },
     {
       input: 'npm-version',
       value: '1.2.3',
       flags: [],
       packageVersion: '1.2.3',
+    },
+    {
+      input: 'npm-version',
+      value: '2.0.0',
+      flags: [],
+      packageVersion: '2.0.0',
     },
     {
       input: 'minimum-package-age-days',
@@ -1160,7 +1166,10 @@ function extractActionRunScript(actionYaml: string): string {
 }
 
 /** Runs the action script with a stubbed `corepack` once per case. */
-function collectActionRunProblems(actionYaml: string): string[] {
+function collectActionRunProblems(
+  actionYaml: string,
+  actionRef = 'v1',
+): string[] {
   const script = extractActionRunScript(actionYaml);
   const tempDir = mkdtempSync(join(tmpdir(), 'changelog-action-mapping-'));
   const problems: string[] = [];
@@ -1198,6 +1207,7 @@ function collectActionRunProblems(actionYaml: string): string[] {
           PATH: `${tempDir}:${process.env.PATH ?? ''}`,
           GITHUB_OUTPUT: join(tempDir, 'github-output'),
           CONTRACT_ARGS: argsPath,
+          ACTION_REF: actionRef,
         },
         encoding: 'utf8',
       });
@@ -1212,7 +1222,7 @@ function collectActionRunProblems(actionYaml: string): string[] {
         'pnpm',
         `--config.minimum-release-age=${runCase.ageMinutes ?? 0}`,
         'dlx',
-        `@nyaomaru/changelog-bot@${runCase.packageVersion ?? 'latest'}`,
+        `@nyaomaru/changelog-bot@${runCase.packageVersion ?? `${actionRef.slice(1)}.x`}`,
         ...runCase.flags,
       ];
       if (JSON.stringify(sent) !== JSON.stringify(expected)) {
@@ -1471,13 +1481,13 @@ const DRIFT_CASES: DriftCase[] = [
     'action run: no-ai="true": sent',
   ],
   [
-    'the action stops reading an empty npm-version as latest',
+    'the action lets an omitted npm-version fall back to latest',
     ACTION_PATH,
     collectActionRunProblems,
     [
       [
-        '@nyaomaru/changelog-bot@"${INPUT_NPM_VERSION:-latest}"',
-        '@nyaomaru/changelog-bot@"${INPUT_NPM_VERSION}"',
+        'PACKAGE_VERSION="${INPUT_NPM_VERSION:-}"',
+        'PACKAGE_VERSION="${INPUT_NPM_VERSION:-latest}"',
       ],
     ],
     'action run: npm-version="": sent',
@@ -1551,15 +1561,36 @@ describe('public contract mappings', () => {
   });
 
   test('reusable workflow forwards each input to its own action input', () => {
-    expect(
-      collectWorkflowForwardingProblems(readRepoFile(WORKFLOW_PATH)),
-    ).toEqual([]);
+    for (const workflowPath of [
+      WORKFLOW_PATH,
+      '.github/workflows/changelog-v1.yaml',
+    ]) {
+      expect(
+        collectWorkflowForwardingProblems(readRepoFile(workflowPath)),
+      ).toEqual([]);
+    }
   });
 
   test('reusable workflow inputs are optional strings with only the documented defaults', () => {
-    expect(collectWorkflowInputProblems(readRepoFile(WORKFLOW_PATH))).toEqual(
-      [],
-    );
+    for (const workflowPath of [
+      WORKFLOW_PATH,
+      '.github/workflows/changelog-v1.yaml',
+    ]) {
+      expect(collectWorkflowInputProblems(readRepoFile(workflowPath))).toEqual(
+        [],
+      );
+    }
+  });
+
+  test('versioned reusable workflows call only their matching Action major', () => {
+    const v0Workflow = readRepoFile('.github/workflows/changelog.yaml');
+    const v1Workflow = readRepoFile('.github/workflows/changelog-v1.yaml');
+    expect(v0Workflow).toContain('uses: necoz-oss/changelog-bot@v0');
+    expect(v1Workflow).toContain('uses: necoz-oss/changelog-bot@v1');
+    expect(v0Workflow).not.toContain('uses: necoz-oss/changelog-bot@v1');
+    expect(v1Workflow).not.toContain('uses: necoz-oss/changelog-bot@v0');
+    expect(v0Workflow).not.toMatch(/uses:\s*[^\n]*\$\{\{/);
+    expect(v1Workflow).not.toMatch(/uses:\s*[^\n]*\$\{\{/);
   });
 
   test('action inputs are optional with only the documented defaults', () => {
@@ -1572,6 +1603,12 @@ describe('public contract mappings', () => {
 
   test('action script forwards each input as exactly its own arguments', () => {
     expect(collectActionRunProblems(readRepoFile(ACTION_PATH))).toEqual([]);
+  });
+
+  test('omitted npm-version stays within the v0 Action major when a v2 CLI exists', () => {
+    expect(collectActionRunProblems(readRepoFile(ACTION_PATH), 'v0')).toEqual(
+      [],
+    );
   });
 
   test('CLI defaults match the documented defaults', async () => {

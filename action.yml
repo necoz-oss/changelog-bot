@@ -52,9 +52,8 @@ inputs:
     description: "Show the Full Changelog comparison line ('true' or 'false')"
     required: false
   npm-version:
-    description: 'npm dist-tag or version range for @nyaomaru/changelog-bot'
+    description: 'Optional npm dist-tag or version range for @nyaomaru/changelog-bot; when omitted, selects the Action ref major (for example 1.x for @v1)'
     required: false
-    default: 'latest'
   minimum-package-age-days:
     description: 'Minimum age in days required for the npm package version resolved from npm-version'
     required: false
@@ -133,6 +132,7 @@ runs:
         INPUT_BASE_BRANCH: ${{ inputs['base-branch'] }}
         INPUT_PROVIDER: ${{ inputs.provider }}
         INPUT_NPM_VERSION: ${{ inputs['npm-version'] }}
+        ACTION_REF: ${{ github.action_ref }}
         INPUT_RELEASE_TAG: ${{ inputs['release-tag'] }}
         INPUT_RELEASE_NAME: ${{ inputs['release-name'] }}
         INPUT_RELEASE_BODY: ${{ inputs['release-body'] }}
@@ -166,6 +166,16 @@ runs:
 
         MINIMUM_PACKAGE_AGE_DAYS_BASE10="$(( 10#${INPUT_MINIMUM_PACKAGE_AGE_DAYS} ))"
         MINIMUM_PACKAGE_AGE_MINUTES="$(( MINIMUM_PACKAGE_AGE_DAYS_BASE10 * 24 * 60 ))"
+        PACKAGE_VERSION="${INPUT_NPM_VERSION:-}"
+        if [ -z "$PACKAGE_VERSION" ]; then
+          if [[ "${ACTION_REF:-}" =~ ^v(0|[1-9][0-9]*)(\.|$) ]]; then
+            PACKAGE_VERSION="${BASH_REMATCH[1]}.x"
+          else
+            echo '::error::Could not determine the Action major from github.action_ref. Pin npm-version explicitly (for example 1.2.3).'
+            exit 1
+          fi
+        fi
+
         CMD=(
           corepack
           pnpm
@@ -174,7 +184,7 @@ runs:
           # `minimum-release-age`: https://pnpm.io/npmrc#minimumreleaseage
           "--config.minimum-release-age=${MINIMUM_PACKAGE_AGE_MINUTES}"
           dlx
-          @nyaomaru/changelog-bot@"${INPUT_NPM_VERSION:-latest}"
+          @nyaomaru/changelog-bot@"${PACKAGE_VERSION}"
         )
 
         if [ -n "${INPUT_CONFIG_PATH:-}" ]; then
@@ -284,7 +294,10 @@ runs:
           # `release-notes` output. A random delimiter keeps multi-line Markdown
           # intact in $GITHUB_OUTPUT whatever the notes contain.
           RELEASE_NOTES_FILE="$(mktemp)"
-          "${CMD[@]}" | tee "${RELEASE_NOTES_FILE}"
+          if ! "${CMD[@]}" | tee "${RELEASE_NOTES_FILE}"; then
+            echo "::error::Could not run @nyaomaru/changelog-bot@${PACKAGE_VERSION}. Check npm-version and package availability."
+            exit 1
+          fi
           if [ -n "$(tail -c 1 "${RELEASE_NOTES_FILE}")" ]; then
             echo >> "${RELEASE_NOTES_FILE}"
           fi
@@ -296,7 +309,10 @@ runs:
           } >> "${GITHUB_OUTPUT}"
           rm -f "${RELEASE_NOTES_FILE}"
         else
-          "${CMD[@]}"
+          if ! "${CMD[@]}"; then
+            echo "::error::Could not run @nyaomaru/changelog-bot@${PACKAGE_VERSION}. Check npm-version and package availability."
+            exit 1
+          fi
         fi
 
 # Notes:
