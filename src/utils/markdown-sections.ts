@@ -2,7 +2,10 @@ import {
   BULLET_PREFIX_RE,
   H3_SUBHEADER_CAPTURE_RE,
 } from '@/constants/markdown.js';
-import { markLinesOutsideFencedCode } from '@/utils/release-markdown.js';
+import {
+  closeUnterminatedFence,
+  markLinesOutsideFencedCode,
+} from '@/utils/release-markdown.js';
 
 /** Parsed markdown section headed by an H3 (`###`) line. */
 export type MarkdownSectionBlock = {
@@ -89,10 +92,14 @@ export function appendUniqueBulletLines(
 
   // WHY: Seed the set with existing bullets and grow it while filtering so
   // duplicates within the incoming batch are also dropped, not just ones
-  // already present in the section.
+  // already present in the section. Bullets inside fenced code are example
+  // markup, so only ordinary Markdown lines can suppress an incoming bullet.
+  const outsideFence = markLinesOutsideFencedCode(section.lines);
   const seenBullets = new Set(
     section.lines
-      .filter((line) => BULLET_PREFIX_RE.test(line))
+      .filter(
+        (line, index) => outsideFence[index] && BULLET_PREFIX_RE.test(line),
+      )
       .map((line) => line.trim()),
   );
   const uniqueBullets = bullets.filter((line) => {
@@ -102,6 +109,14 @@ export function appendUniqueBulletLines(
     return true;
   });
   if (!uniqueBullets.length) return;
+
+  // WHY: A fence left open at the end of the section would otherwise swallow
+  // appended bullets as example content. Close it first so they stay visible.
+  const sectionMarkdown = section.lines.join('\n');
+  const closedMarkdown = closeUnterminatedFence(sectionMarkdown);
+  if (closedMarkdown !== sectionMarkdown) {
+    section.lines = closedMarkdown.split('\n');
+  }
 
   if (!hasMeaningfulMarkdownContent(section.lines)) {
     section.lines = ['', ...uniqueBullets, ''];

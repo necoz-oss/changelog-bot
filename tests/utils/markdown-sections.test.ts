@@ -93,4 +93,120 @@ describe('markdown-sections utils', () => {
 
     expect(section.lines).toEqual(['', '- Add feature', '']);
   });
+
+  test('appends a bullet that only appears inside a backtick fence', () => {
+    const document = splitMarkdownSections(
+      ['### Added', '', '```md', '- Add feature', '```', ''].join('\n'),
+    );
+    const [section] = document.sections;
+
+    appendUniqueBulletLines(section, ['- Add feature']);
+
+    expect(section.lines).toEqual([
+      '',
+      '```md',
+      '- Add feature',
+      '```',
+      '- Add feature',
+      '',
+    ]);
+  });
+
+  test('appends a bullet that only appears inside a tilde fence', () => {
+    const document = splitMarkdownSections(
+      ['### Added', '', '~~~md', '- Add feature', '~~~', ''].join('\n'),
+    );
+    const [section] = document.sections;
+
+    appendUniqueBulletLines(section, ['- Add feature']);
+
+    expect(section.lines).toEqual([
+      '',
+      '~~~md',
+      '- Add feature',
+      '~~~',
+      '- Add feature',
+      '',
+    ]);
+  });
+
+  test('treats bullets inside variable-length fences as example content', () => {
+    const document = splitMarkdownSections(
+      [
+        '### Added',
+        '',
+        '````md',
+        '```',
+        '- Add feature',
+        '```',
+        '````',
+        '',
+        '- Fix bug',
+        '',
+      ].join('\n'),
+    );
+    const [section] = document.sections;
+
+    appendUniqueBulletLines(section, ['- Add feature', '- Fix bug']);
+
+    expect(section.lines).toEqual([
+      '',
+      '````md',
+      '```',
+      '- Add feature',
+      '```',
+      '````',
+      '',
+      '- Fix bug',
+      '- Add feature',
+      '',
+    ]);
+  });
+
+  test('still deduplicates ordinary bullets after a closed fence', () => {
+    const document = splitMarkdownSections(
+      [
+        '### Added',
+        '',
+        '```md',
+        '- Example only',
+        '```',
+        '',
+        '- Add feature',
+        '',
+      ].join('\n'),
+    );
+    const [section] = document.sections;
+
+    appendUniqueBulletLines(section, ['- Add feature', '- Example only']);
+
+    expect(section.lines).toEqual([
+      '',
+      '```md',
+      '- Example only',
+      '```',
+      '',
+      '- Add feature',
+      '- Example only',
+      '',
+    ]);
+  });
+
+  test('closes an unterminated fence before appending a bullet', () => {
+    const document = splitMarkdownSections(
+      ['### Added', '', '```md', '- Add feature', ''].join('\n'),
+    );
+    const [section] = document.sections;
+
+    appendUniqueBulletLines(section, ['- Add feature']);
+
+    expect(section.lines).toEqual([
+      '',
+      '```md',
+      '- Add feature',
+      '```',
+      '- Add feature',
+      '',
+    ]);
+  });
 });
