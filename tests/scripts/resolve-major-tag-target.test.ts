@@ -187,6 +187,18 @@ describe('major tag release lifecycle', () => {
       }
       git(local, ['push', 'origin', 'refs/tags/v1']);
 
+      // WHY: `git tag --points-at` peels annotated tags to their target commit,
+      // so immutable release tags are discoverable regardless of tag object type.
+      expect(
+        git(local, [
+          'tag',
+          '--points-at',
+          releaseCommit,
+          '--list',
+          'v1.*.*',
+        ]).split('\n'),
+      ).toEqual(['v1.0.0']);
+
       expect(updateMajorTag(local, 'v1.0.0')).toMatchObject({
         action: 'unchanged',
       });
