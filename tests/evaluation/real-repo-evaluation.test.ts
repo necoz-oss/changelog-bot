@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { describe, expect, test } from '@jest/globals';
+import { afterEach, describe, expect, test } from '@jest/globals';
 
 import {
   loadRealRepoEvaluationCases,
@@ -68,6 +68,309 @@ describe('real-repo evaluation corpus', () => {
     expect(body).toContain('pull/247');
     expect(() => readPinnedReleaseBody('../package.json', EVAL_ROOT)).toThrow(
       /escapes evaluation root/,
+    );
+  });
+});
+
+describe('real-repo evaluation case references', () => {
+  const evalRoots: string[] = [];
+
+  afterEach(() => {
+    for (const evalRoot of evalRoots.splice(0)) {
+      fs.rmSync(evalRoot, { recursive: true, force: true });
+    }
+  });
+
+  /**
+   * Write a copy of the checked-in reptclip case to a temporary eval root.
+   * @param editCase Optional change applied to the copy before it is written.
+   * @returns Eval root whose cases/ directory holds only that copy.
+   */
+  function writeCaseCopy(
+    editCase?: (evaluationCase: RealRepoEvaluationCase) => void,
+  ): string {
+    const evaluationCase = JSON.parse(
+      fs.readFileSync(
+        path.join(EVAL_ROOT, 'cases', 'reptclip-v2.0.3.json'),
+        'utf8',
+      ),
+    ) as RealRepoEvaluationCase;
+    editCase?.(evaluationCase);
+    const evalRoot = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'changelog-bot-real-repo-eval-'),
+    );
+    evalRoots.push(evalRoot);
+    fs.mkdirSync(path.join(evalRoot, 'cases'));
+    fs.writeFileSync(
+      path.join(evalRoot, 'cases', 'reptclip-v2.0.3.json'),
+      `${JSON.stringify(evaluationCase, null, 2)}\n`,
+    );
+    return evalRoot;
+  }
+
+  const problemLine = (problem: string): string =>
+    `reptclip-v2.0.3.json (reptclip-v2.0.3): ${problem}`;
+
+  test('loads an unedited copy of a checked-in case', () => {
+    const evalRoot = writeCaseCopy();
+    expect(
+      loadRealRepoEvaluationCases(evalRoot).map((item) => item.id),
+    ).toEqual(['reptclip-v2.0.3']);
+  });
+
+  test('loads a case whose audiences list empty or no mustInclude and mustExclude IDs', () => {
+    const evalRoot = writeCaseCopy((evaluationCase) => {
+      evaluationCase.expectations.audience.all.mustInclude = [];
+      delete evaluationCase.expectations.audience.user.mustInclude;
+      delete evaluationCase.expectations.audience.user.mustExclude;
+    });
+    expect(loadRealRepoEvaluationCases(evalRoot)).toHaveLength(1);
+  });
+
+  test.each<[string, (evaluationCase: RealRepoEvaluationCase) => void]>([
+    [
+      'expected changes that are null or have no id',
+      (evaluationCase) => {
+        (evaluationCase.evidence.expectedRelevantChanges as unknown[]).push(
+          null,
+          null,
+          { match: {} },
+        );
+      },
+    ],
+    [
+      'a mustInclude that is not a list',
+      (evaluationCase) => {
+        Reflect.set(
+          evaluationCase.expectations.audience.all,
+          'mustInclude',
+          'commit-typo',
+        );
+      },
+    ],
+    [
+      'a case with no user audience',
+      (evaluationCase) => {
+        Reflect.deleteProperty(evaluationCase.expectations.audience, 'user');
+      },
+    ],
+    [
+      'a case with no audience object',
+      (evaluationCase) => {
+        Reflect.deleteProperty(evaluationCase.expectations, 'audience');
+      },
+    ],
+    [
+      'a case with no expectations object',
+      (evaluationCase) => {
+        Reflect.deleteProperty(evaluationCase, 'expectations');
+      },
+    ],
+    [
+      'a classification that is not a list',
+      (evaluationCase) => {
+        Reflect.set(evaluationCase.expectations, 'classification', {});
+      },
+    ],
+  ])('leaves %s to the scorer, as before', (shape, editCase) => {
+    const evalRoot = writeCaseCopy(editCase);
+    expect(loadRealRepoEvaluationCases(evalRoot)).toHaveLength(1);
+  });
+
+  test.each<[string, (evaluationCase: RealRepoEvaluationCase) => void]>([
+    [
+      'a null expected change list',
+      (evaluationCase) => {
+        Reflect.set(evaluationCase.evidence, 'expectedRelevantChanges', null);
+      },
+    ],
+    [
+      'no evidence object',
+      (evaluationCase) => {
+        Reflect.deleteProperty(evaluationCase, 'evidence');
+      },
+    ],
+  ])('reports every reference as unknown with %s', (shape, editCase) => {
+    const evalRoot = writeCaseCopy((evaluationCase) => {
+      editCase(evaluationCase);
+      evaluationCase.expectations.audience.all.mustInclude = [];
+      evaluationCase.expectations.audience.user.mustInclude = [];
+      evaluationCase.expectations.classification = [];
+    });
+    expect(() => loadRealRepoEvaluationCases(evalRoot)).toThrow(
+      new Error(
+        problemLine(
+          'expectations.audience.user.mustExclude has unknown change ID "commit-ceeab97"',
+        ),
+      ),
+    );
+  });
+
+  test('rejects a duplicate expected change ID without flagging the references to it', () => {
+    const evalRoot = writeCaseCopy((evaluationCase) => {
+      const changes = evaluationCase.evidence.expectedRelevantChanges;
+      changes.push({ ...changes[0], notes: 'Second copy of the same ID.' });
+    });
+    expect(() => loadRealRepoEvaluationCases(evalRoot)).toThrow(
+      new Error(
+        problemLine(
+          'evidence.expectedRelevantChanges has duplicate change ID "commit-cc77c1b"',
+        ),
+      ),
+    );
+  });
+
+  test('names each repeated expected change ID once', () => {
+    const evalRoot = writeCaseCopy((evaluationCase) => {
+      const changes = evaluationCase.evidence.expectedRelevantChanges;
+      changes.push({ ...changes[0] }, { ...changes[1] }, { ...changes[1] });
+    });
+    expect(() => loadRealRepoEvaluationCases(evalRoot)).toThrow(
+      new Error(
+        [
+          problemLine(
+            'evidence.expectedRelevantChanges has duplicate change ID "commit-cc77c1b"',
+          ),
+          problemLine(
+            'evidence.expectedRelevantChanges has duplicate change ID "commit-cefba8f"',
+          ),
+        ].join('\n'),
+      ),
+    );
+  });
+
+  test.each<[string, (evaluationCase: RealRepoEvaluationCase) => void]>([
+    [
+      'expectations.audience.all.mustInclude',
+      (evaluationCase) => {
+        evaluationCase.expectations.audience.all.mustInclude = [
+          'commit-cc77c1b',
+          'commit-typo',
+        ];
+      },
+    ],
+    [
+      'expectations.audience.all.mustExclude',
+      (evaluationCase) => {
+        evaluationCase.expectations.audience.all.mustExclude = ['commit-typo'];
+      },
+    ],
+    [
+      'expectations.audience.user.mustInclude',
+      (evaluationCase) => {
+        evaluationCase.expectations.audience.user.mustInclude = [
+          'commit-typo',
+          'commit-cefba8f',
+        ];
+      },
+    ],
+    [
+      'expectations.audience.user.mustExclude',
+      (evaluationCase) => {
+        evaluationCase.expectations.audience.user.mustExclude = ['commit-typo'];
+      },
+    ],
+    [
+      'expectations.classification[1].changeId',
+      (evaluationCase) => {
+        evaluationCase.expectations.classification =
+          evaluationCase.expectations.classification.map(
+            (expectation, index) =>
+              index === 1
+                ? { ...expectation, changeId: 'commit-typo' }
+                : expectation,
+          );
+      },
+    ],
+    [
+      'expectations.classification[3].changeId',
+      (evaluationCase) => {
+        evaluationCase.expectations.classification.push({
+          changeId: 'commit-typo',
+          audience: 'user',
+          expectedFamily: 'user_visible',
+          severity: 'semantic',
+        });
+      },
+    ],
+  ])('rejects an unknown change ID in %s', (field, editCase) => {
+    const evalRoot = writeCaseCopy(editCase);
+    expect(() => loadRealRepoEvaluationCases(evalRoot)).toThrow(
+      new Error(problemLine(`${field} has unknown change ID "commit-typo"`)),
+    );
+  });
+
+  test('reports a classification entry that is null or has no changeId', () => {
+    const evalRoot = writeCaseCopy((evaluationCase) => {
+      const expectation = evaluationCase.expectations.classification[1];
+      if (expectation) Reflect.deleteProperty(expectation, 'changeId');
+      (evaluationCase.expectations.classification as unknown[]).push(null);
+    });
+    expect(() => loadRealRepoEvaluationCases(evalRoot)).toThrow(
+      new Error(
+        [
+          problemLine(
+            'expectations.classification[1].changeId has unknown change ID undefined',
+          ),
+          problemLine(
+            'expectations.classification[3].changeId has unknown change ID undefined',
+          ),
+        ].join('\n'),
+      ),
+    );
+  });
+
+  test('quotes IDs so a quote or a line break in one stays on its line', () => {
+    const evalRoot = writeCaseCopy((evaluationCase) => {
+      const changes = evaluationCase.evidence.expectedRelevantChanges;
+      changes.push(
+        { ...changes[2], id: 'commit "x"' },
+        { ...changes[2], id: 'commit "x"' },
+      );
+      evaluationCase.expectations.audience.user.mustExclude = [
+        'commit\nceeab97',
+      ];
+    });
+    expect(() => loadRealRepoEvaluationCases(evalRoot)).toThrow(
+      new Error(
+        [
+          problemLine(
+            'evidence.expectedRelevantChanges has duplicate change ID "commit \\"x\\""',
+          ),
+          problemLine(
+            'expectations.audience.user.mustExclude has unknown change ID "commit\\nceeab97"',
+          ),
+        ].join('\n'),
+      ),
+    );
+  });
+
+  test('lists every problem in a case in one error', () => {
+    const evalRoot = writeCaseCopy((evaluationCase) => {
+      const changes = evaluationCase.evidence.expectedRelevantChanges;
+      changes.push({ ...changes[2] });
+      evaluationCase.expectations.audience.user.mustExclude = ['commit-typo'];
+      evaluationCase.expectations.classification =
+        evaluationCase.expectations.classification.map((expectation, index) =>
+          index === 0
+            ? { ...expectation, changeId: 'commit-other' }
+            : expectation,
+        );
+    });
+    expect(() => loadRealRepoEvaluationCases(evalRoot)).toThrow(
+      new Error(
+        [
+          problemLine(
+            'evidence.expectedRelevantChanges has duplicate change ID "commit-ceeab97"',
+          ),
+          problemLine(
+            'expectations.audience.user.mustExclude has unknown change ID "commit-typo"',
+          ),
+          problemLine(
+            'expectations.classification[0].changeId has unknown change ID "commit-other"',
+          ),
+        ].join('\n'),
+      ),
     );
   });
 });

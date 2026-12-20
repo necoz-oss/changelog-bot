@@ -33,6 +33,8 @@ Each `cases/*.json` file pins:
 - audience expectations for `--audience all` and `--audience user`
 - semantic classification expectations kept separate from zero-tolerance gates
 
+Loading the cases checks their change IDs: each `evidence.expectedRelevantChanges[].id` must be unique, and every `mustInclude` and `mustExclude` ID under both audiences and every `classification[].changeId` must be one of them. Otherwise loading fails with one error that lists each problem with its file, case ID and field.
+
 Repo access modes:
 
 - `local-workspace`: use the changelog-bot checkout under test
