@@ -5,6 +5,160 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.1] - 2026-12-22
+
+`changelog-bot` v0.14.1 is here! 🎉
+
+One more step toward **v1.0.0**!
+
+This patch release focuses on more accurate changelog classification, reliable Markdown generation, safer version resolution, and stronger quality checks.
+
+### What's improved? 🚀
+
+#### 🎯 Better detection of user-facing changes
+
+Thanks to **@noahkhomer18**, changelog-bot now looks at changed files when commit titles provide insufficient classification signals.
+
+Previously, meaningful product changes could be classified as maintenance work and excluded from user-facing changelogs.
+
+Now:
+
+- Changed file paths provide an additional classification signal.
+- Eligible product changes are classified under `Changed`.
+- Documentation, tests, lockfiles, and other recognized maintenance files remain excluded by the existing audience policy.
+- Existing explicit classification signals are preserved.
+
+This improvement was inspired by real-world evaluation cases from ReptClip!
+
+[#481](https://github.com/necoz-oss/changelog-bot/pull/481)
+
+#### 📝 More reliable Markdown generation
+
+Thanks to **@jay23606** and **@naheel0**, changelog-bot handles several tricky Markdown edge cases more reliably.
+
+- Repairs malformed nested links when both destinations match.
+- Prevents bullets inside fenced code examples from suppressing actual changelog entries.
+- Handles unterminated code fences before appending new entries.
+- Reuses shared fence-tracking logic when attaching PR links.
+
+Small details, but important for keeping your changelogs readable and accurate!
+
+[#475](https://github.com/necoz-oss/changelog-bot/pull/475) · [#494](https://github.com/necoz-oss/changelog-bot/pull/494) · [#496](https://github.com/necoz-oss/changelog-bot/pull/496)
+
+#### 📄 More accurate changelog diffs
+
+Thanks to **@rajvveer**, empty changelog files are now handled correctly when generating diffs.
+
+Adding the first changelog entry no longer produces phantom removed lines, and genuine blank lines are preserved.
+
+[#493](https://github.com/necoz-oss/changelog-bot/pull/493)
+
+#### 🛡️ Safer version resolution
+
+As we prepare for v1, we've strengthened the relationship between GitHub Action versions, reusable workflows, and npm CLI versions.
+
+| Action reference | Default CLI version |
+|---|---|
+| `@v0` | `0.x` |
+| `@v1` | `1.x` |
+
+Floating major tags are also updated more safely, preventing older releases from accidentally replacing newer release targets.
+
+Existing v0 reusable workflow users can continue using the same workflow path.
+
+**Important compatibility note:**
+
+The default npm selector is no longer `latest`. When using a branch or commit SHA as the Action reference, you must explicitly provide `npm-version`.
+
+Explicit package versions, ranges, and dist-tags remain supported.
+
+[#497](https://github.com/necoz-oss/changelog-bot/pull/497)
+
+### Stronger foundations! 🧪
+
+We're continuing to improve the quality of changelog-bot before v1.
+
+- Established a real-repository evaluation baseline.
+- Strengthened PR source-link verification.
+- Added validation for evaluation fixture references.
+- Improved Markdown parsing in evaluation tools.
+- Documented Unicode title normalization behavior and its limitations.
+- Expanded public contract tests across CLI, Action, reusable workflows, and configuration.
+- Refactored public contract validation into smaller, more maintainable test modules.
+
+Our test suite now includes **1,735 tests across 113 suites**, based on the latest merged public contract verification.
+
+### Thank you, contributors! 💚
+
+- **[@noahkhomer18](https://github.com/noahkhomer18)** — For improving classification accuracy, evaluation fixture validation, and public contract coverage.
+- **[@naheel0](https://github.com/naheel0)** — For improving Markdown handling and making our public contract tests stronger and easier to maintain.
+- **[@jay23606](https://github.com/jay23606)** — For fixing malformed links and improving the accuracy of our evaluation tools.
+- **[@rajvveer](https://github.com/rajvveer)** — For fixing empty changelog diff behavior and adding regression tests.
+- **[@Arjun2066](https://github.com/Arjun2066)** — For documenting Unicode normalization limitations and strengthening edge-case coverage.
+- **[@nyaomaru](https://github.com/nyaomaru)** — It's me! 😸
+
+Every contribution helps us build a more reliable tool together.
+
+### What's next? 👀
+
+**v1.0.0 is getting closer!**
+
+Our remaining priorities are release verification, documentation, and final stabilization.
+
+Follow our progress in the [v1 release tracker](https://github.com/necoz-oss/changelog-bot/issues/409).
+
+The goal isn't just to generate changelogs faster.
+
+It's to generate changelogs that developers can actually trust.
+
+Happy changelogging! 🚀
+
+### Fixed
+
+- handle malformed nested links in generated sections by @jay23606 in [#475](https://github.com/necoz-oss/changelog-bot/pull/475)
+  - Why: The current post-processing does not detect or report nested links whose destinations differ.
+- verify PR source link repository by @jay23606 in [#482](https://github.com/necoz-oss/changelog-bot/pull/482)
+- track fence delimiter character and length in changelog parse by @jay23606 in [#480](https://github.com/necoz-oss/changelog-bot/pull/480)
+- use changed files for commits whose titles give no signal by @noahkhomer18 in [#481](https://github.com/necoz-oss/changelog-bot/pull/481)
+  - Why: Commits whose titles give no signal should use changed files to ensure accurate reporting.
+- treat empty changelogs as zero lines by @rajvveer in [#493](https://github.com/necoz-oss/changelog-bot/pull/493)
+  - Why: Splitting an empty string on `\n` produces one empty string, which could lead to phantom changes.
+- ignore fenced code when deduplicating bullet lines by @naheel0 in [#494](https://github.com/necoz-oss/changelog-bot/pull/494)
+  - Why: A matching bullet in a fenced example could suppress a real incoming bullet.
+- ensure safe major-version resolution across tags, actions, and CLI by @nyaomaru in [#497](https://github.com/necoz-oss/changelog-bot/pull/497)
+  - Why: Make changelog-bot's v1 release automation safe and consistent with the public compatibility contract.
+
+### Changed
+
+- reuse shared fence tracking in PR link attachment by @naheel0 in [#496](https://github.com/necoz-oss/changelog-bot/pull/496)
+
+### Docs
+
+- 0.14.0 by @github-actions[bot] in [#473](https://github.com/necoz-oss/changelog-bot/pull/473)
+
+### Test
+
+- establish real-repository changelog evaluation baseline by @nyaomaru in [#476](https://github.com/necoz-oss/changelog-bot/pull/476)
+- check each public option row by row on every surface by @noahkhomer18 in [#483](https://github.com/necoz-oss/changelog-bot/pull/483)
+- document Unicode normalization behavior by @Arjun2066 in [#487](https://github.com/necoz-oss/changelog-bot/pull/487)
+- reject unknown and duplicate change IDs when loading real-repo cases by @noahkhomer18 in [#488](https://github.com/necoz-oss/changelog-bot/pull/488)
+- add focused coverage for trailing reference helpers by @naheel0 in [#495](https://github.com/necoz-oss/changelog-bot/pull/495)
+- refactor and harden public contract validation by @naheel0 in [#498](https://github.com/necoz-oss/changelog-bot/pull/498)
+
+### Chore
+
+- bump jdx/mise-action from 5.6.0 to 5.6.1 in the actions group by @dependabot[bot] in [#484](https://github.com/necoz-oss/changelog-bot/pull/484)
+- bump the minor-and-patch group with 6 updates by @dependabot[bot] in [#485](https://github.com/necoz-oss/changelog-bot/pull/485)
+- Release: 0.14.1 by @github-actions[bot] in [#504](https://github.com/necoz-oss/changelog-bot/pull/504)
+
+### New Contributors
+
+* @Arjun2066 made their first contribution in https://github.com/necoz-oss/changelog-bot/pull/487
+* @rajvveer made their first contribution in https://github.com/necoz-oss/changelog-bot/pull/493
+
+[v0.14.1]: https://github.com/necoz-oss/changelog-bot/compare/v0.14.0...v0.14.1
+**Full Changelog**: https://github.com/necoz-oss/changelog-bot/compare/v0.14.0...v0.14.1
+
 ## [v0.14.0] - 2026-12-13
 
 `changelog-bot` v0.14.0 is here! 🎉
