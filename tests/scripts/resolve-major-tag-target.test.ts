@@ -314,4 +314,24 @@ describe('major tag release lifecycle', () => {
     expect(workflow).toContain('scripts/resolve-major-tag-target.mjs --update');
     expect(workflow).not.toContain('github.event.release.target_commitish');
   });
+
+  test('configures a repository-local Git committer before moving the major tag', () => {
+    const workflow = readFileSync(
+      join(process.cwd(), '.github/workflows/major-tag-update.yaml'),
+      'utf8',
+    );
+    const identityConfiguration = workflow.indexOf(
+      'git config --local user.name "github-actions[bot]"',
+    );
+    const emailConfiguration = workflow.indexOf(
+      'git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"',
+    );
+    const updateCommand = workflow.indexOf(
+      'scripts/resolve-major-tag-target.mjs --update',
+    );
+
+    expect(identityConfiguration).toBeGreaterThanOrEqual(0);
+    expect(emailConfiguration).toBeGreaterThan(identityConfiguration);
+    expect(updateCommand).toBeGreaterThan(emailConfiguration);
+  });
 });
