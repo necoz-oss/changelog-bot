@@ -4,6 +4,7 @@ import {
   PUBLIC_OPTIONS,
   README_CONTRACT_HEADING,
   WORKFLOW_PATH,
+  WORKFLOW_SECRETS,
   actionEnvName,
   describeDefault,
   documentedCliFlags,
@@ -11,6 +12,7 @@ import {
   inputsExpression,
   optionForActionInput,
   referencedInput,
+  secretsExpression,
   toErrorMessage,
   uniqueSorted,
   type ContractRow,
@@ -369,22 +371,29 @@ export function collectWorkflowForwardingProblems(
   }
 }
 
-/** Inputs stay optional, of `type` when given, with only the contract's defaults. */
+/**
+ * Every expected name is declared: optional unless marked required, of `type`
+ * when given, with only the contract's defaults.
+ */
 export function collectDeclarationProblems(
   surface: string,
   declarations: Map<string, Map<string, string>>,
-  expected: Array<[name: string, defaultValue: string | undefined]>,
+  expected: Array<
+    [name: string, defaultValue: string | undefined, required?: boolean]
+  >,
   type?: string,
 ): string[] {
-  return expected.flatMap(([name, defaultValue]) => {
+  return expected.flatMap(([name, defaultValue, expectedRequired = false]) => {
     const prefix = `${surface}: ${name}:`;
     const declaration = declarations.get(name);
     if (!declaration) return [`${prefix} not declared`];
     const problems: string[] = [];
     // WHY: GitHub treats an omitted `required` as false.
     const required = declaration.get('required') ?? 'false';
-    if (required !== 'false') {
-      problems.push(`${prefix} required is ${required}, expected false`);
+    if (required !== String(expectedRequired)) {
+      problems.push(
+        `${prefix} required is ${required}, expected ${expectedRequired}`,
+      );
     }
     if (type && declaration.get('type') !== type) {
       problems.push(
@@ -418,6 +427,68 @@ export function collectWorkflowInputProblems(workflowYaml: string): string[] {
       ),
       'string',
     );
+  } catch (error) {
+    return [toErrorMessage(error)];
+  }
+}
+
+/**
+ * A reusable workflow declares the contract's secrets and hands each one to the
+ * action step in its own variable.
+ * @param workflowYaml Workflow text to check.
+ * @param workflowPath Names the workflow in every problem.
+ * @returns One line per problem; empty when the workflow matches the contract.
+ */
+export function collectWorkflowSecretProblems(
+  workflowYaml: string,
+  workflowPath: string,
+): string[] {
+  try {
+    const root = parseYamlDocument(workflowYaml, workflowPath);
+    const declarations = readInputDeclarations(
+      root,
+      ['on', 'workflow_call', 'secrets'],
+      workflowPath,
+    );
+    const envLabel = `${workflowPath}: action step env`;
+    const actionStep = findWorkflowActionStep(root, workflowPath);
+    const variables = new Map(
+      readMappingEntries(expectMapping(actionStep.env, envLabel), envLabel),
+    );
+
+    const problems = collectDeclarationProblems(
+      `${workflowPath}: secrets`,
+      declarations,
+      WORKFLOW_SECRETS.map(({ name, required }) => [name, undefined, required]),
+    );
+    for (const name of declarations.keys()) {
+      if (!WORKFLOW_SECRETS.some((secret) => secret.name === name)) {
+        problems.push(
+          `${workflowPath}: secrets: ${name}: not a contract secret`,
+        );
+      }
+    }
+    for (const { name, envName } of WORKFLOW_SECRETS) {
+      const expression = variables.get(envName);
+      const expected = secretsExpression(name);
+      if (expression !== expected) {
+        problems.push(
+          `${envLabel}: ${envName}: ${expression ? `set from ${expression}` : 'not set'}, expected ${expected}`,
+        );
+      }
+    }
+    for (const [envName, expression] of variables) {
+      const known = WORKFLOW_SECRETS.some(
+        (secret) => secret.envName === envName,
+      );
+      // WHY: GitHub reads context names in any letter case.
+      if (!known && /\bsecrets\b/i.test(expression)) {
+        problems.push(
+          `${envLabel}: ${envName}: set from ${expression}, not a contract secret`,
+        );
+      }
+    }
+    return problems;
   } catch (error) {
     return [toErrorMessage(error)];
   }

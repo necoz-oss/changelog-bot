@@ -1,4 +1,9 @@
-import { ACTION_PATH, README_PATH, WORKFLOW_PATH } from './contract-data.js';
+import {
+  ACTION_PATH,
+  README_PATH,
+  WORKFLOW_PATH,
+  WORKFLOW_V1_PATH,
+} from './contract-data.js';
 import { collectActionRunProblems } from './action-run.js';
 import {
   collectActionEnvProblems,
@@ -6,6 +11,7 @@ import {
   collectReadmeProblems,
   collectWorkflowForwardingProblems,
   collectWorkflowInputProblems,
+  collectWorkflowSecretProblems,
 } from './readme-yaml.js';
 
 export function replaceOnce(
@@ -29,6 +35,121 @@ export type DriftCase = [
   edits: Array<[search: string, replacement: string]>,
   expectedProblem: string,
 ];
+
+/** Secret drift, tried on each of the two reusable workflows. */
+const WORKFLOW_SECRET_DRIFTS: Array<
+  [
+    drift: string,
+    edits: Array<[search: string, replacement: string]>,
+    expectedProblem: string,
+  ]
+> = [
+  [
+    'stops declaring XAI_API_KEY',
+    [['      XAI_API_KEY:\n        required: false\n', '']],
+    'secrets: XAI_API_KEY: not declared',
+  ],
+  [
+    'makes REPO_TOKEN required',
+    [
+      [
+        '      REPO_TOKEN:\n        required: false\n',
+        '      REPO_TOKEN:\n        required: true\n',
+      ],
+    ],
+    'secrets: REPO_TOKEN: required is true, expected false',
+  ],
+  [
+    'declares a secret outside the contract',
+    [
+      [
+        '    secrets:\n',
+        '    secrets:\n      MISTRAL_API_KEY:\n        required: false\n',
+      ],
+    ],
+    'secrets: MISTRAL_API_KEY: not a contract secret',
+  ],
+  [
+    'stops forwarding GEMINI_API_KEY',
+    [['          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}\n', '']],
+    'action step env: GEMINI_API_KEY: not set, expected ${{ secrets.GEMINI_API_KEY }}',
+  ],
+  [
+    'feeds OPENAI_API_KEY and ANTHROPIC_API_KEY from each other',
+    [
+      [
+        'OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}',
+        'OPENAI_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}',
+      ],
+      [
+        'ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}',
+        'ANTHROPIC_API_KEY: ${{ secrets.OPENAI_API_KEY }}',
+      ],
+    ],
+    'action step env: OPENAI_API_KEY: set from ${{ secrets.ANTHROPIC_API_KEY }}',
+  ],
+  [
+    'feeds CHANGELOG_BOT_APP_ID from the App private key',
+    [
+      [
+        'CHANGELOG_BOT_APP_ID: ${{ secrets.CHANGELOG_BOT_APP_ID }}',
+        'CHANGELOG_BOT_APP_ID: ${{ secrets.CHANGELOG_BOT_APP_PRIVATE_KEY }}',
+      ],
+    ],
+    'action step env: CHANGELOG_BOT_APP_ID: set from ${{ secrets.CHANGELOG_BOT_APP_PRIVATE_KEY }}',
+  ],
+  [
+    'feeds TYPESAFE_API_KEY from XAI_API_KEY',
+    [
+      [
+        'TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}',
+        'TYPESAFE_API_KEY: ${{ secrets.XAI_API_KEY }}',
+      ],
+    ],
+    'action step env: TYPESAFE_API_KEY: set from ${{ secrets.XAI_API_KEY }}',
+  ],
+  [
+    'reads secrets.GITHUB_TOKEN instead of REPO_TOKEN',
+    [
+      [
+        'GITHUB_TOKEN: ${{ secrets.REPO_TOKEN }}',
+        'GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}',
+      ],
+    ],
+    'action step env: GITHUB_TOKEN: set from ${{ secrets.GITHUB_TOKEN }}, expected ${{ secrets.REPO_TOKEN }}',
+  ],
+  [
+    'falls back to github.token',
+    [
+      [
+        'GITHUB_TOKEN: ${{ secrets.REPO_TOKEN }}',
+        'GITHUB_TOKEN: ${{ secrets.REPO_TOKEN || github.token }}',
+      ],
+    ],
+    'action step env: GITHUB_TOKEN: set from ${{ secrets.REPO_TOKEN || github.token }}, expected ${{ secrets.REPO_TOKEN }}',
+  ],
+  [
+    'forwards a secret outside the contract, spelled SECRETS',
+    [
+      [
+        '        env:\n',
+        '        env:\n          MISTRAL_API_KEY: ${{ SECRETS.MISTRAL_API_KEY }}\n',
+      ],
+    ],
+    'action step env: MISTRAL_API_KEY: set from ${{ SECRETS.MISTRAL_API_KEY }}, not a contract secret',
+  ],
+];
+
+function workflowSecretDriftCases(workflowPath: string): DriftCase[] {
+  return WORKFLOW_SECRET_DRIFTS.map(([drift, edits, expectedProblem]) => [
+    `${workflowPath} ${drift}`,
+    workflowPath,
+    (workflowYaml) => collectWorkflowSecretProblems(workflowYaml, workflowPath),
+    edits,
+    // The v1 rows also prove that a problem names the file it is in.
+    `${workflowPath}: ${expectedProblem}`,
+  ]);
+}
 
 /** Intentional drift, applied to the real file text in memory. */
 export const DRIFT_CASES: DriftCase[] = [
@@ -251,4 +372,6 @@ export const DRIFT_CASES: DriftCase[] = [
     ],
     '.github/workflows/changelog.yaml: on.workflow_call.inputs.dry_run: unsupported YAML structure; expected a mapping',
   ],
+  ...workflowSecretDriftCases(WORKFLOW_PATH),
+  ...workflowSecretDriftCases(WORKFLOW_V1_PATH),
 ];

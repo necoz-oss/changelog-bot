@@ -3,6 +3,7 @@ import {
   ACTION_PATH,
   README_PATH,
   WORKFLOW_PATH,
+  WORKFLOW_V1_PATH,
   readRepoFile,
   uniqueSorted,
 } from '../fixtures/public-contract/contract-data.js';
@@ -10,9 +11,11 @@ import {
   cliFlagToYargsOption,
   collectActionEnvProblems,
   collectActionInputProblems,
+  collectDeclarationProblems,
   collectReadmeProblems,
   collectWorkflowForwardingProblems,
   collectWorkflowInputProblems,
+  collectWorkflowSecretProblems,
   extractActionInputs,
   extractConfigSchemaKeys,
   extractPublicContractRows,
@@ -215,6 +218,26 @@ describe('workflow and action declarations', () => {
         [],
       );
     }
+  });
+
+  test.each([WORKFLOW_PATH, WORKFLOW_V1_PATH])(
+    '%s declares each contract secret and forwards it to its own variable',
+    (workflowPath) => {
+      expect(
+        collectWorkflowSecretProblems(readRepoFile(workflowPath), workflowPath),
+      ).toEqual([]);
+    },
+  );
+
+  test('a declaration the contract marks required has to say so', () => {
+    const declarations = new Map([
+      ['TOKEN', new Map([['description', 'Access token']])],
+    ]);
+    expect(
+      collectDeclarationProblems('secrets', declarations, [
+        ['TOKEN', undefined, true],
+      ]),
+    ).toEqual(['secrets: TOKEN: required is false, expected true']);
   });
 
   test('versioned reusable workflows call only their matching Action major', () => {
