@@ -98,9 +98,8 @@ export type WhyEvaluationCase = {
 export type WhyEvaluationOptions = {
   /**
    * Whether to count unanchored notes (prose not matching any candidate) on positive
-   * cases as confirmed evidence true positives. Defaults to false so unverified prose
-   * does not inflate evidence-grounded precision; unanchored decisions remain tracked
-   * in `unanchoredSelections` and decision-level metrics.
+   * cases as confirmed evidence true positives. Defaults to false; without semantic
+   * adjudication, those notes are reported as unverified rather than correct or false.
    */
   allowParaphrasedEvidence?: boolean;
   /**
@@ -127,9 +126,9 @@ export type WhyEvaluationMetrics = {
    * expected source candidate (or unanchored prose when `allowParaphrasedEvidence` is true).
    */
   truePositives: number;
-  /** Incorrectly accepted cases, including wrong candidates and unverified prose when strict. */
+  /** Confirmed incorrect acceptances, including wrong candidates and rejected paraphrases. */
   falsePositives: number;
-  /** Expected positive cases that did not achieve an evidence-grounded true positive. */
+  /** Expected positive cases that were rejected or did not achieve a confirmed true positive. */
   falseNegatives: number;
   /** Expected positive cases for which the extractor returned no note. */
   omissions: number;
@@ -172,6 +171,8 @@ export type WhyEvaluationMetrics = {
   unanchoredSelections: number;
   /** Unanchored notes explicitly adjudicated as semantically supported paraphrases. */
   semanticParaphraseAcceptances: number;
+  /** Positive unanchored notes awaiting semantic review. */
+  unverifiedParaphrases: number;
   /** Cases with unrelated rationale incorrectly accepted by the extractor. */
   wrongChangeAcceptances: number;
   /** Cases with unrelated rationale correctly rejected by the extractor. */
@@ -428,6 +429,7 @@ export function evaluateWhySelections(
   let wrongCandidateSelections = 0;
   let unanchoredSelections = 0;
   let semanticParaphraseAcceptances = 0;
+  let unverifiedParaphrases = 0;
   let wrongChangeAcceptances = 0;
   let wrongChangeRejections = 0;
   let missingReasonRejections = 0;
@@ -529,9 +531,11 @@ export function evaluateWhySelections(
         decisionTruePositives += 1;
         if (semanticParaphraseAccepted || allowParaphrasedEvidence) {
           truePositives += 1;
-        } else {
+        } else if (options?.isSupportedParaphrase) {
           falsePositives += 1;
           falseNegatives += 1;
+        } else {
+          unverifiedParaphrases += 1;
         }
       } else {
         truePositives += 1;
@@ -570,8 +574,12 @@ export function evaluateWhySelections(
   predictedSelections += unexpectedSelections + duplicateSelections;
   falsePositives += unexpectedSelections + duplicateSelections;
 
-  const precision = ratio(truePositives, predictedSelections);
-  const recall = ratio(truePositives, expectedSelections);
+  const confirmedSelections = predictedSelections - unverifiedParaphrases;
+  const precision = ratio(truePositives, confirmedSelections);
+  const recall = ratio(
+    truePositives,
+    expectedSelections - unverifiedParaphrases,
+  );
   const f1 = f1Score(precision, recall);
 
   const decisionPrecision = ratio(decisionTruePositives, predictedSelections);
@@ -619,6 +627,7 @@ export function evaluateWhySelections(
     wrongCandidateSelections,
     unanchoredSelections,
     semanticParaphraseAcceptances,
+    unverifiedParaphrases,
     wrongChangeAcceptances,
     wrongChangeRejections,
     wrongChangeAcceptanceRate,

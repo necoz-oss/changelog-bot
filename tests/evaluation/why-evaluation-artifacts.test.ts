@@ -81,6 +81,7 @@ const SAMPLE_ARTIFACT: WhyEvaluationArtifact = {
         wrongCandidateSelections: 0,
         unanchoredSelections: 0,
         semanticParaphraseAcceptances: 0,
+        unverifiedParaphrases: 0,
         wrongChangeAcceptances: 0,
         wrongChangeRejections: 1,
         wrongChangeAcceptanceRate: 0,
@@ -212,10 +213,10 @@ describe('generateEvaluationMarkdownSummary', () => {
     expect(markdown).toContain('- **Commit SHA**: `abc1234567890`');
     expect(markdown).toContain('- **Corpus Revision**: `rev123456789`');
     expect(markdown).toContain(
-      '| Engine | Status | Requested Model | Served Model | Latency (mean / p95) | Tokens (in / out) | Evidence TP | False Accept | Omissions | Omission Rate | Precision | Recall | F1 | Unanchored | Wrong-Change Accept | Missing-Reason Reject | Agent FP Accept | Agent Limit Accept | Exact Preservation | Retries / Throttled |',
+      '| Engine | Status | Requested Model | Served Model | Latency (mean / p95) | Tokens (in / out) | Evidence TP | False Accept | Omissions | Omission Rate | Precision | Recall | F1 | Unanchored | Unverified Paraphrases | Wrong-Change Accept | Missing-Reason Reject | Agent FP Accept | Agent Limit Accept | Exact Preservation | Retries / Throttled |',
     );
     expect(markdown).toContain(
-      '| **jev** | `completed` | `jev-latest` | `jev-1.0-prod` | 120 ms / 140 ms | 50 / 10 | 1 | 0 | 0 | 0.0% | 100.0% | 100.0% | 100.0% | 0 | 0.0% | 100.0% | 0.0% | 0.0% | 100.0% | 1 / yes |',
+      '| **jev** | `completed` | `jev-latest` | `jev-1.0-prod` | 120 ms / 140 ms | 50 / 10 | 1 | 0 | 0 | 0.0% | 100.0% | 100.0% | 100.0% | 0 | 0 | 0.0% | 100.0% | 0.0% | 0.0% | 100.0% | 1 / yes |',
     );
     expect(markdown).toContain(
       '| **openai** | `failed` | `gpt-4o` | `gpt-4o-2024-08-06` |',
@@ -248,7 +249,7 @@ describe('generateEvaluationMarkdownSummary', () => {
 
     const markdown = generateEvaluationMarkdownSummary(artifactWithNullRates);
     expect(markdown).toContain(
-      '| **jev** | `completed` | `jev-latest` | `jev-1.0-prod` | 120 ms / 140 ms | 50 / 10 | 1 | 0 | 0 | 0.0% | 100.0% | 100.0% | 100.0% | 0 | - | - | - | - | 100.0% | 1 / yes |',
+      '| **jev** | `completed` | `jev-latest` | `jev-1.0-prod` | 120 ms / 140 ms | 50 / 10 | 1 | 0 | 0 | 0.0% | 100.0% | 100.0% | 100.0% | 0 | 0 | - | - | - | - | 100.0% | 1 / yes |',
     );
   });
 });
