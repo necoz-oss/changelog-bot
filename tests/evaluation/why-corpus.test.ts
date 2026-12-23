@@ -14,7 +14,7 @@ import { evaluateJevConfidence } from '@/evaluation/why-evaluation.js';
 import type { WhySelectionDiagnostic } from '@/types/why.js';
 
 describe('WHY Evaluation Corpus Calibration (#205)', () => {
-  test('loads 85 benchmark cases (50 baseline + 20 counterfactual + 15 agent-written) from tests/fixtures/why-corpus.json', () => {
+  test('loads 96 benchmark cases (50 baseline + 29 counterfactual + 15 agent-written + 2 release examples) from tests/fixtures/why-corpus.json', () => {
     const fixturePath = path.resolve(
       process.cwd(),
       'tests/fixtures/why-corpus.json',
@@ -22,8 +22,8 @@ describe('WHY Evaluation Corpus Calibration (#205)', () => {
     expect(fs.existsSync(fixturePath)).toBe(true);
 
     const corpus = loadWhyEvaluationCorpus(fixturePath);
-    expect(corpus).toHaveLength(85);
-    expect(WHY_EVALUATION_CORPUS).toHaveLength(85);
+    expect(corpus).toHaveLength(96);
+    expect(WHY_EVALUATION_CORPUS).toHaveLength(96);
   });
 
   test('enforces unique IDs and unique PR numbers across all cases', () => {
@@ -173,11 +173,11 @@ describe('WHY Evaluation Corpus Calibration (#205)', () => {
 });
 
 describe('Counterfactual WHY Case Families (#237)', () => {
-  test('organizes 10 balanced counterfactual families (30 cases) with fixed change context and unique PR numbers', () => {
+  test('organizes 13 balanced counterfactual families (39 cases) with fixed change context and unique PR numbers', () => {
     const familyCases = WHY_EVALUATION_CORPUS.filter(
       (evaluationCase) => evaluationCase.familyId !== undefined,
     );
-    expect(familyCases).toHaveLength(30);
+    expect(familyCases).toHaveLength(39);
 
     const families = new Map<string, typeof familyCases>();
     for (const evaluationCase of familyCases) {
@@ -187,7 +187,7 @@ describe('Counterfactual WHY Case Families (#237)', () => {
       families.set(familyId, group);
     }
 
-    expect(families.size).toBe(10);
+    expect(families.size).toBe(13);
 
     for (const [familyId, group] of families.entries()) {
       expect(group.length).toBeGreaterThanOrEqual(3);
@@ -231,6 +231,44 @@ describe('Counterfactual WHY Case Families (#237)', () => {
         expect(negativeVariant.familyId).toBe(familyId);
       }
     }
+  });
+
+  test('includes pinned release examples for the reported weak and strong WHY cases', () => {
+    const releaseCases = WHY_EVALUATION_CORPUS.filter(
+      (evaluationCase) =>
+        evaluationCase.sourcePullRequest !== undefined &&
+        [475, 481, 493, 494, 497].includes(evaluationCase.sourcePullRequest),
+    );
+
+    expect(releaseCases).toHaveLength(11);
+    for (const pullRequest of [475, 481, 497]) {
+      const family = releaseCases.filter(
+        (evaluationCase) => evaluationCase.sourcePullRequest === pullRequest,
+      );
+      expect(family).toHaveLength(3);
+      expect(
+        family.some(
+          (evaluationCase) =>
+            evaluationCase.counterfactualRole === 'anchor-positive',
+        ),
+      ).toBe(true);
+      expect(
+        family.some(
+          (evaluationCase) =>
+            evaluationCase.expectedSelectedCandidateIndex === null,
+        ),
+      ).toBe(true);
+    }
+    expect(
+      releaseCases
+        .filter((evaluationCase) =>
+          [493, 494].includes(evaluationCase.sourcePullRequest!),
+        )
+        .every(
+          (evaluationCase) =>
+            evaluationCase.expectedSelectedCandidateIndex !== null,
+        ),
+    ).toBe(true);
   });
 });
 
