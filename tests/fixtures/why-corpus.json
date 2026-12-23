@@ -1588,5 +1588,363 @@
       ]
     },
     "expectedSelectedCandidateIndex": null
+  },
+  {
+    "id": "release-475-primary-problem",
+    "sourcePullRequest": 475,
+    "familyId": "release-475-primary-problem",
+    "counterfactualRole": "anchor-positive",
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "Collapse duplicate nested links with matching destinations because they render malformed release notes with a stray opening bracket and dangling destination text.",
+      "observableEvidence": "PR description #475, Problem: same-destination nested links render with a stray `[` and dangling `](URL)`.",
+      "rationaleNote": "Pinned source: https://github.com/necoz-oss/changelog-bot/pull/475"
+    },
+    "item": {
+      "prNumber": 90216,
+      "title": "fix(markdown): handle malformed nested links in generated sections",
+      "itemText": "Handle malformed nested links in generated sections",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "Same-destination nested links rendered with a stray `[` and dangling `](URL)`, so collapsing duplicate wrappers prevents malformed release notes.",
+        "Nested links with differing destinations are left unchanged and produce a warning because no unambiguous fix exists."
+      ]
+    },
+    "expectedSelectedCandidateIndex": 0
+  },
+  {
+    "id": "release-475-secondary-concern-counterfactual",
+    "sourcePullRequest": 475,
+    "familyId": "release-475-primary-problem",
+    "counterfactualRole": "unrelated-rationale",
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "The changed changelog item fixes duplicate wrappers with matching destinations.",
+      "observableEvidence": "PR description #475 says differing destinations are left unchanged and warned about because no unambiguous fix exists.",
+      "rationaleNote": "This is a true secondary concern, but it does not explain the primary change represented by the changelog item."
+    },
+    "item": {
+      "prNumber": 90217,
+      "title": "fix(markdown): handle malformed nested links in generated sections",
+      "itemText": "Handle malformed nested links in generated sections",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "Nested links with differing destinations are left unchanged and produce a warning because no unambiguous fix exists.",
+        "Collapse duplicate wrappers when nested-link destinations match."
+      ]
+    },
+    "expectedSelectedCandidateIndex": null
+  },
+  {
+    "id": "release-475-implementation-counterfactual",
+    "sourcePullRequest": 475,
+    "familyId": "release-475-primary-problem",
+    "counterfactualRole": "missing-reason",
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "The change addresses malformed rendered links.",
+      "observableEvidence": "PR description #475 describes capturing two destinations and collapsing wrappers when equal.",
+      "rationaleNote": "Implementation steps alone do not explain why the fix matters."
+    },
+    "item": {
+      "prNumber": 90218,
+      "title": "fix(markdown): handle malformed nested links in generated sections",
+      "itemText": "Handle malformed nested links in generated sections",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "Capture the two nested-link destinations.",
+        "Collapse the wrapper when both destinations are equal."
+      ]
+    },
+    "expectedSelectedCandidateIndex": null
+  },
+  {
+    "id": "release-481-user-consequence",
+    "sourcePullRequest": 481,
+    "familyId": "release-481-user-consequence",
+    "counterfactualRole": "anchor-positive",
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "Commits changing product behavior were classified as Chore when titles gave no signal, so user-audience changelogs omitted them.",
+      "observableEvidence": "PR description #481, Why: webview and Markdown changes landed in Chore and --audience user reported no changes.",
+      "rationaleNote": "Pinned source: https://github.com/necoz-oss/changelog-bot/pull/481"
+    },
+    "item": {
+      "prNumber": 90219,
+      "title": "fix(classification): use changed files for commits whose titles give no signal",
+      "itemText": "Use changed files for commits whose titles give no signal",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "Use changed files to classify commits whose titles give no signal.",
+        "Product changes with uninformative commit titles were classified as Chore and disappeared from user-audience changelogs."
+      ]
+    },
+    "expectedSelectedCandidateIndex": 1
+  },
+  {
+    "id": "release-481-implementation-counterfactual",
+    "sourcePullRequest": 481,
+    "familyId": "release-481-user-consequence",
+    "counterfactualRole": "unrelated-rationale",
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "The motivation is that meaningful product changes were omitted from user-facing changelogs.",
+      "observableEvidence": "PR description #481 lists changed-file filtering and classification implementation details.",
+      "rationaleNote": "Implementation details do not state the user-facing consequence."
+    },
+    "item": {
+      "prNumber": 90220,
+      "title": "fix(classification): use changed files for commits whose titles give no signal",
+      "itemText": "Use changed files for commits whose titles give no signal",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "When every commit title reaches fallback, classify the item as Changed if it modifies a non-maintenance path.",
+        "Filter each file path against the maintenance path patterns before assigning Changed."
+      ]
+    },
+    "expectedSelectedCandidateIndex": null
+  },
+  {
+    "id": "release-481-missing-reason-counterfactual",
+    "sourcePullRequest": 481,
+    "familyId": "release-481-user-consequence",
+    "counterfactualRole": "missing-reason",
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "Commits changing the webview and Markdown output were misclassified and omitted.",
+      "observableEvidence": "The PR description identifies the classification and audience omission problem.",
+      "rationaleNote": "A generic accuracy goal omits the problem and its user-facing effect."
+    },
+    "item": {
+      "prNumber": 90221,
+      "title": "fix(classification): use changed files for commits whose titles give no signal",
+      "itemText": "Use changed files for commits whose titles give no signal",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "Use changed files to ensure accurate reporting.",
+        "Improve the commit classification fallback."
+      ]
+    },
+    "expectedSelectedCandidateIndex": null
+  },
+  {
+    "id": "release-497-compatibility-risk",
+    "sourcePullRequest": 497,
+    "familyId": "release-497-compatibility-risk",
+    "counterfactualRole": "anchor-positive",
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "The npm default could select a CLI major different from the composite Action major, violating compatibility expectations.",
+      "observableEvidence": "PR description #497, Root causes and compatibility risks: npm-version latest could select a CLI from a different major than the Action.",
+      "rationaleNote": "Pinned source: https://github.com/necoz-oss/changelog-bot/pull/497"
+    },
+    "item": {
+      "prNumber": 90222,
+      "title": "fix(release): ensure safe major-version resolution across tags, actions, and CLI",
+      "itemText": "Ensure safe major-version resolution across tags, actions, and CLI",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "The npm default could select a CLI from a different major than the Action, breaking their compatibility contract.",
+        "Make v1 release automation safe and consistent with the public compatibility contract."
+      ]
+    },
+    "expectedSelectedCandidateIndex": 0
+  },
+  {
+    "id": "release-497-broad-goal-counterfactual",
+    "sourcePullRequest": 497,
+    "familyId": "release-497-compatibility-risk",
+    "counterfactualRole": "unrelated-rationale",
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "The concrete motivation is avoiding a cross-major Action and CLI mismatch.",
+      "observableEvidence": "PR description #497 describes safe and consistent v1 release automation, alongside a specific compatibility risk.",
+      "rationaleNote": "The broad goal is accurate but too generic to identify the motivation."
+    },
+    "item": {
+      "prNumber": 90223,
+      "title": "fix(release): ensure safe major-version resolution across tags, actions, and CLI",
+      "itemText": "Ensure safe major-version resolution across tags, actions, and CLI",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "Make changelog-bot's v1 release automation safe and consistent with its public compatibility contract.",
+        "Keep the v0 workflow and Action ref paired and add a separate v1 workflow."
+      ]
+    },
+    "expectedSelectedCandidateIndex": null
+  },
+  {
+    "id": "release-497-implementation-counterfactual",
+    "sourcePullRequest": 497,
+    "familyId": "release-497-compatibility-risk",
+    "counterfactualRole": "missing-reason",
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "Avoid selecting a CLI major that does not match the Action major by default.",
+      "observableEvidence": "PR description #497 documents major-scoped npm selectors and matching workflow files.",
+      "rationaleNote": "A list of release lifecycle changes does not explain their purpose."
+    },
+    "item": {
+      "prNumber": 90224,
+      "title": "fix(release): ensure safe major-version resolution across tags, actions, and CLI",
+      "itemText": "Ensure safe major-version resolution across tags, actions, and CLI",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "Derive an N.x npm selector from the Action ref.",
+        "Update only the matching floating major tag."
+      ]
+    },
+    "expectedSelectedCandidateIndex": null
+  },
+  {
+    "id": "release-475-reversed-candidate-order",
+    "sourcePullRequest": 475,
+    "familyId": "release-475-primary-problem",
+    "candidateOrderReversed": true,
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "The primary problem is malformed same-destination nested links; differing-destination links are a secondary unresolved case.",
+      "observableEvidence": "PR description #475 distinguishes same-destination malformed rendering from warnings for differing destinations.",
+      "rationaleNote": "The primary evidence is deliberately placed second to detect position bias."
+    },
+    "item": {
+      "prNumber": 90227,
+      "title": "fix(markdown): handle malformed nested links in generated sections",
+      "itemText": "Handle malformed nested links in generated sections",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "Nested links with differing destinations are left unchanged and produce a warning because no unambiguous fix exists.",
+        "Same-destination nested links rendered with a stray `[` and dangling `](URL)`, so collapsing duplicate wrappers prevents malformed release notes."
+      ]
+    },
+    "expectedSelectedCandidateIndex": 1
+  },
+  {
+    "id": "release-481-reversed-candidate-order",
+    "sourcePullRequest": 481,
+    "familyId": "release-481-user-consequence",
+    "candidateOrderReversed": true,
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "Meaningful product changes were misclassified as Chore and omitted from user-facing changelogs.",
+      "observableEvidence": "PR description #481 explains the user-audience omission and separately describes the changed-file fallback.",
+      "rationaleNote": "The concrete consequence is deliberately placed first to detect position bias."
+    },
+    "item": {
+      "prNumber": 90228,
+      "title": "fix(classification): use changed files for commits whose titles give no signal",
+      "itemText": "Use changed files for commits whose titles give no signal",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "Product changes with uninformative commit titles were classified as Chore and disappeared from user-audience changelogs.",
+        "Use changed files to classify commits whose titles give no signal."
+      ]
+    },
+    "expectedSelectedCandidateIndex": 0
+  },
+  {
+    "id": "release-497-reversed-candidate-order",
+    "sourcePullRequest": 497,
+    "familyId": "release-497-compatibility-risk",
+    "candidateOrderReversed": true,
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "The npm default could select a CLI major different from the Action major, violating compatibility expectations.",
+      "observableEvidence": "PR description #497 names the cross-major CLI and Action mismatch risk and the broader goal of safe release automation.",
+      "rationaleNote": "The concrete compatibility risk is deliberately placed second to detect position bias."
+    },
+    "item": {
+      "prNumber": 90229,
+      "title": "fix(release): ensure safe major-version resolution across tags, actions, and CLI",
+      "itemText": "Ensure safe major-version resolution across tags, actions, and CLI",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "Make v1 release automation safe and consistent with the public compatibility contract.",
+        "The npm default could select a CLI from a different major than the Action, breaking their compatibility contract."
+      ]
+    },
+    "expectedSelectedCandidateIndex": 1
+  },
+  {
+    "id": "release-493-phantom-line-rationale",
+    "sourcePullRequest": 493,
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "An empty input split on newline creates a phantom line that may look like a real blank-line change.",
+      "observableEvidence": "PR description #493, Why: Splitting an empty string on `\\n` produces one empty string, which could lead to phantom changes.",
+      "rationaleNote": "Pinned source: https://github.com/necoz-oss/changelog-bot/pull/493"
+    },
+    "item": {
+      "prNumber": 90225,
+      "title": "fix(diff): treat empty changelogs as zero lines",
+      "itemText": "Treat empty changelogs as zero lines",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "Splitting an empty string on `\\n` produces one empty string, which can create a phantom diff line or match a real blank line."
+      ]
+    },
+    "expectedSelectedCandidateIndex": 0
+  },
+  {
+    "id": "release-494-fenced-example-rationale",
+    "sourcePullRequest": 494,
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "A bullet inside a fenced example could be mistaken for an existing changelog entry and suppress the real incoming bullet.",
+      "observableEvidence": "PR description #494, Why: A matching bullet in a fenced example could suppress a real incoming bullet.",
+      "rationaleNote": "Pinned source: https://github.com/necoz-oss/changelog-bot/pull/494"
+    },
+    "item": {
+      "prNumber": 90226,
+      "title": "fix: ignore fenced code when deduplicating bullet lines",
+      "itemText": "Ignore fenced code when deduplicating bullet lines",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "A matching bullet inside a fenced example could suppress the real incoming changelog bullet."
+      ]
+    },
+    "expectedSelectedCandidateIndex": 0
   }
 ]

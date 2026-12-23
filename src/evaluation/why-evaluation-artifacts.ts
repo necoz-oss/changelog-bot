@@ -200,8 +200,8 @@ export function generateEvaluationMarkdownSummary(
     '',
     '## Engine Comparison',
     '',
-    '| Engine | Status | Requested Model | Served Model | Latency (mean / p95) | Tokens (in / out) | Precision | Recall | F1 | Wrong-Change Accept | Missing-Reason Reject | Agent FP Accept | Agent Limit Accept | Exact Preservation | Retries / Throttled |',
-    '| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |',
+    '| Engine | Status | Requested Model | Served Model | Latency (mean / p95) | Tokens (in / out) | Evidence TP | False Accept | Omissions | Omission Rate | Precision | Recall | F1 | Unanchored | Unverified Paraphrases | Wrong-Change Accept | Missing-Reason Reject | Agent FP Accept | Agent Limit Accept | Exact Preservation | Retries / Throttled |',
+    '| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |',
   ];
 
   for (const engineReport of artifact.engines) {
@@ -215,6 +215,12 @@ export function generateEvaluationMarkdownSummary(
     const precisionDisplay = formatRate(metrics?.precision);
     const recallDisplay = formatRate(metrics?.recall);
     const f1Display = formatRate(metrics?.f1);
+    const truePositivesDisplay = metrics?.truePositives ?? '-';
+    const falsePositivesDisplay = metrics?.falsePositives ?? '-';
+    const omissionsDisplay = metrics?.omissions ?? '-';
+    const omissionRateDisplay = formatRate(metrics?.omissionRate);
+    const unanchoredDisplay = metrics?.unanchoredSelections ?? '-';
+    const unverifiedDisplay = metrics?.unverifiedParaphrases ?? '-';
     const wrongChangeDisplay = formatRate(metrics?.wrongChangeAcceptanceRate);
     const missingReasonDisplay = formatRate(
       metrics?.missingReasonRejectionRate,
@@ -231,9 +237,14 @@ export function generateEvaluationMarkdownSummary(
       : '-';
 
     lines.push(
-      `| **${engineReport.engine}** | \`${engineReport.status}\` | \`${engineReport.requestedModel}\` | \`${engineReport.servedModel ?? '-'}\` | ${latencyDisplay} | ${tokensDisplay} | ${precisionDisplay} | ${recallDisplay} | ${f1Display} | ${wrongChangeDisplay} | ${missingReasonDisplay} | ${agentFpDisplay} | ${agentLimitDisplay} | ${exactPreservationDisplay} | ${diagnosticsDisplay} |`,
+      `| **${engineReport.engine}** | \`${engineReport.status}\` | \`${engineReport.requestedModel}\` | \`${engineReport.servedModel ?? '-'}\` | ${latencyDisplay} | ${tokensDisplay} | ${truePositivesDisplay} | ${falsePositivesDisplay} | ${omissionsDisplay} | ${omissionRateDisplay} | ${precisionDisplay} | ${recallDisplay} | ${f1Display} | ${unanchoredDisplay} | ${unverifiedDisplay} | ${wrongChangeDisplay} | ${missingReasonDisplay} | ${agentFpDisplay} | ${agentLimitDisplay} | ${exactPreservationDisplay} | ${diagnosticsDisplay} |`,
     );
   }
+
+  lines.push(
+    '',
+    'Unanchored WHY text is recorded in each JSON outcome as `returnedWhy` for semantic review. Unreviewed paraphrases are reported as unverified, not as false accepts or true positives. A reviewer can adjudicate them with `isSupportedParaphrase`; exact-source mismatch alone does not establish that a paraphrase is unsupported.',
+  );
 
   const jevReport = artifact.engines.find((report) => report.confidence);
   if (jevReport?.confidence) {

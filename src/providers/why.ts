@@ -40,6 +40,8 @@ export function buildWhyExtractionPrompt(input: WhyExtractionInput): unknown {
     rules: [
       'Do not infer from code behavior, title alone, or general knowledge.',
       'Use only reasons that directly apply to the changelog item; omit unrelated or conflicting evidence when the correct reason is uncertain.',
+      'Prioritize the primary problem being fixed and its concrete user-facing consequence over secondary edge cases or operational concerns.',
+      'Prefer an evidenced problem-and-consequence explanation over a broad goal or a restatement of the implementation; omit the note when the evidence does not support that explanation.',
       'Omit incomplete or ambiguous evidence and do not fill in missing context.',
       'Do not explain what changed unless it directly states why it changed.',
       'Omit PRs where the reason is unclear, weak, or only describes implementation details.',

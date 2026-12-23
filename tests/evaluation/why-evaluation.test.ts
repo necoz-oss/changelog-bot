@@ -90,6 +90,8 @@ describe('evaluateWhySelections', () => {
       truePositives: 1,
       falsePositives: 2,
       falseNegatives: 0,
+      omissions: 0,
+      omissionRate: 0,
       precision: 1 / 3,
       recall: 1,
       f1: 0.5,
@@ -103,6 +105,8 @@ describe('evaluateWhySelections', () => {
       duplicateSelections: 0,
       wrongCandidateSelections: 0,
       unanchoredSelections: 0,
+      semanticParaphraseAcceptances: 0,
+      unverifiedParaphrases: 0,
       wrongChangeAcceptances: 0,
       wrongChangeRejections: 0,
       wrongChangeAcceptanceRate: null,
@@ -127,6 +131,8 @@ describe('evaluateWhySelections', () => {
           groundTruthContext: undefined,
           expectedSelectedCandidateIndex: 0,
           selected: true,
+          returnedWhy:
+            'The lookup must use the merged pull request to avoid stale data.',
           selectedCandidateIndex: 0,
           preservesExpectedCandidate: true,
           isWrongCandidate: false,
@@ -144,6 +150,7 @@ describe('evaluateWhySelections', () => {
           groundTruthContext: undefined,
           expectedSelectedCandidateIndex: null,
           selected: true,
+          returnedWhy: 'Move lookup code into a shared module.',
           selectedCandidateIndex: 0,
           preservesExpectedCandidate: false,
           isWrongCandidate: true,
@@ -151,6 +158,15 @@ describe('evaluateWhySelections', () => {
         },
       ],
     });
+  });
+
+  test('reports complete omissions separately from incorrect selections', () => {
+    const metrics = evaluateWhySelections(CASES, []);
+
+    expect(metrics.expectedSelections).toBe(1);
+    expect(metrics.falseNegatives).toBe(1);
+    expect(metrics.omissions).toBe(1);
+    expect(metrics.omissionRate).toBe(1);
   });
 
   test('counts duplicate output for a corpus PR as a false positive', () => {
@@ -372,7 +388,7 @@ describe('evaluateWhySelections', () => {
     );
   });
 
-  test('does not count unanchored or incorrect paraphrase as confirmed TP by default and separates decision metrics (#237)', () => {
+  test('keeps unanchored paraphrases unverified until semantic review (#237)', () => {
     const caseItem: WhyEvaluationCase = {
       id: 'pr-20-paraphrased',
       item: {
@@ -390,7 +406,7 @@ describe('evaluateWhySelections', () => {
       expectedSelectedCandidateIndex: 0,
     };
 
-    // Unanchored note paraphrasing an unrelated rationale (e.g. authentication security instead of caching)
+    // The evaluator cannot infer whether this unanchored note is supported without semantic review.
     const incorrectParaphraseOutput = [
       {
         prNumber: 20,
@@ -399,22 +415,61 @@ describe('evaluateWhySelections', () => {
       },
     ];
 
-    // Default (strict): unverified unanchored prose must NOT inflate evidence precision
+    // Default: keep unanchored prose out of both confirmed acceptance and rejection counts.
     const strictMetrics = evaluateWhySelections(
       [caseItem],
       incorrectParaphraseOutput,
     );
     expect(strictMetrics.truePositives).toBe(0);
-    expect(strictMetrics.falsePositives).toBe(1);
-    expect(strictMetrics.falseNegatives).toBe(1);
-    expect(strictMetrics.precision).toBe(0);
-    expect(strictMetrics.recall).toBe(0);
+    expect(strictMetrics.falsePositives).toBe(0);
+    expect(strictMetrics.falseNegatives).toBe(0);
+    expect(strictMetrics.precision).toBeNull();
+    expect(strictMetrics.recall).toBeNull();
     expect(strictMetrics.exactCandidatePreservations).toBe(0);
     expect(strictMetrics.unanchoredSelections).toBe(1);
+    expect(strictMetrics.unverifiedParaphrases).toBe(1);
     expect(strictMetrics.decisionTruePositives).toBe(1);
     expect(strictMetrics.decisionPrecision).toBe(1);
     expect(strictMetrics.outcomes[0]?.isUnanchored).toBe(true);
     expect(strictMetrics.outcomes[0]?.isWrongCandidate).toBe(false);
+    expect(strictMetrics.outcomes[0]?.returnedWhy).toBe(
+      'Improves authentication security by rotating session tokens.',
+    );
+    expect(strictMetrics.semanticParaphraseAcceptances).toBe(0);
+
+    const rejectedParaphraseMetrics = evaluateWhySelections(
+      [caseItem],
+      incorrectParaphraseOutput,
+      { isSupportedParaphrase: () => false },
+    );
+    expect(rejectedParaphraseMetrics.falsePositives).toBe(1);
+    expect(rejectedParaphraseMetrics.falseNegatives).toBe(1);
+    expect(rejectedParaphraseMetrics.unverifiedParaphrases).toBe(0);
+    expect(
+      rejectedParaphraseMetrics.outcomes[0]?.semanticParaphraseAccepted,
+    ).toBe(false);
+
+    const supportedParaphrase = [
+      {
+        prNumber: 20,
+        why: 'Avoids recalculating the cache for every request.',
+        confidence: 'high' as const,
+      },
+    ];
+    const reviewedMetrics = evaluateWhySelections(
+      [caseItem],
+      supportedParaphrase,
+      {
+        isSupportedParaphrase: (_evaluationCase, result) =>
+          result.why === 'Avoids recalculating the cache for every request.',
+      },
+    );
+    expect(reviewedMetrics.truePositives).toBe(1);
+    expect(reviewedMetrics.falsePositives).toBe(0);
+    expect(reviewedMetrics.falseNegatives).toBe(0);
+    expect(reviewedMetrics.semanticParaphraseAcceptances).toBe(1);
+    expect(reviewedMetrics.unverifiedParaphrases).toBe(0);
+    expect(reviewedMetrics.outcomes[0]?.semanticParaphraseAccepted).toBe(true);
 
     // Explicit opt-in for paraphrased evidence
     const permissiveMetrics = evaluateWhySelections(

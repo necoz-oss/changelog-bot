@@ -71,6 +71,8 @@ export type WhyEvaluationCase = {
   familyId?: string;
   /** Specific counterfactual role played by this variant. */
   counterfactualRole?: WhyCounterfactualRole;
+  /** Whether candidate order was reversed to test ordering bias. */
+  candidateOrderReversed?: boolean;
   /** Authorship attribution of the source candidate text. */
   authorship?: WhyAuthorship;
   /** Whether the case was derived from a real repository PR or synthetically constructed. */
@@ -96,11 +98,19 @@ export type WhyEvaluationCase = {
 export type WhyEvaluationOptions = {
   /**
    * Whether to count unanchored notes (prose not matching any candidate) on positive
-   * cases as confirmed evidence true positives. Defaults to false so unverified prose
-   * does not inflate evidence-grounded precision; unanchored decisions remain tracked
-   * in `unanchoredSelections` and decision-level metrics.
+   * cases as confirmed evidence true positives. Defaults to false; without semantic
+   * adjudication, those notes are reported as unverified rather than correct or false.
    */
   allowParaphrasedEvidence?: boolean;
+  /**
+   * Optional human or rubric-based adjudication for unanchored generated prose.
+   * WHY: A semantic paraphrase can be valid without matching source text, while unrelated
+   * or speculative prose must remain a false positive unless reviewed as supported.
+   */
+  isSupportedParaphrase?: (
+    evaluationCase: WhyEvaluationCase,
+    result: WhyExtractionResult,
+  ) => boolean;
 };
 
 /** Precision, recall, and source-selection metrics for one extractor run. */
@@ -116,10 +126,14 @@ export type WhyEvaluationMetrics = {
    * expected source candidate (or unanchored prose when `allowParaphrasedEvidence` is true).
    */
   truePositives: number;
-  /** Incorrectly accepted cases, including wrong candidates and unverified prose when strict. */
+  /** Confirmed incorrect acceptances, including wrong candidates and rejected paraphrases. */
   falsePositives: number;
-  /** Expected positive cases that did not achieve an evidence-grounded true positive. */
+  /** Expected positive cases that were rejected or did not achieve a confirmed true positive. */
   falseNegatives: number;
+  /** Expected positive cases for which the extractor returned no note. */
+  omissions: number;
+  /** Fraction of positive cases with no returned note. */
+  omissionRate: number | null;
   /**
    * Evidence-grounded precision: fraction of returned notes that are confirmed true positives.
    * Unanchored notes on positive cases do not count as confirmed TPs by default.
@@ -155,6 +169,10 @@ export type WhyEvaluationMetrics = {
   wrongCandidateSelections: number;
   /** Returned notes that did not match any candidate from the source item. */
   unanchoredSelections: number;
+  /** Unanchored notes explicitly adjudicated as semantically supported paraphrases. */
+  semanticParaphraseAcceptances: number;
+  /** Positive unanchored notes awaiting semantic review. */
+  unverifiedParaphrases: number;
   /** Cases with unrelated rationale incorrectly accepted by the extractor. */
   wrongChangeAcceptances: number;
   /** Cases with unrelated rationale correctly rejected by the extractor. */
@@ -198,6 +216,8 @@ export type WhyEvaluationOutcome = {
   familyId?: string;
   /** Specific counterfactual role played by this variant. */
   counterfactualRole?: WhyCounterfactualRole;
+  /** Whether candidate order was reversed to test ordering bias. */
+  candidateOrderReversed?: boolean;
   /** Authorship attribution of the source candidate text. */
   authorship?: WhyAuthorship;
   /** Whether the case was derived from a real repository PR or synthetically constructed. */
@@ -212,6 +232,8 @@ export type WhyEvaluationOutcome = {
   expectedSelectedCandidateIndex: number | null;
   /** Whether the extractor returned a WHY note for this PR. */
   selected: boolean;
+  /** Generated text, retained so unanchored paraphrases can be reviewed semantically. */
+  returnedWhy?: string;
   /** Index of an exactly preserved source candidate, when one was returned. */
   selectedCandidateIndex: number | null;
   /** Whether the returned note preserves the expected source candidate. */
@@ -220,6 +242,8 @@ export type WhyEvaluationOutcome = {
   isWrongCandidate: boolean;
   /** Whether the returned note did not match any candidate from the source item. */
   isUnanchored: boolean;
+  /** Whether an unanchored note was explicitly judged to preserve supported meaning. */
+  semanticParaphraseAccepted?: boolean;
 };
 
 /** Selection quality after applying one candidate probability threshold. */
@@ -399,10 +423,13 @@ export function evaluateWhySelections(
   let truePositives = 0;
   let falsePositives = 0;
   let falseNegatives = 0;
+  let omissions = 0;
   let decisionTruePositives = 0;
   let exactCandidatePreservations = 0;
   let wrongCandidateSelections = 0;
   let unanchoredSelections = 0;
+  let semanticParaphraseAcceptances = 0;
+  let unverifiedParaphrases = 0;
   let wrongChangeAcceptances = 0;
   let wrongChangeRejections = 0;
   let missingReasonRejections = 0;
@@ -437,16 +464,23 @@ export function evaluateWhySelections(
     // Generative models may paraphrase evidence, but purely extractive engines should not emit unanchored text.
     const isUnanchored =
       predictedSelection && selectedCandidateIndex === undefined;
+    const semanticParaphraseAccepted =
+      isUnanchored &&
+      options?.isSupportedParaphrase?.(evaluationCase, predicted!) === true;
 
     if (isUnanchored) {
       unanchoredSelections += 1;
     }
+    if (semanticParaphraseAccepted) semanticParaphraseAcceptances += 1;
 
     outcomes.push({
       id: evaluationCase.id,
       prNumber: evaluationCase.item.prNumber,
       familyId: evaluationCase.familyId,
       counterfactualRole: evaluationCase.counterfactualRole,
+      ...(evaluationCase.candidateOrderReversed !== undefined
+        ? { candidateOrderReversed: evaluationCase.candidateOrderReversed }
+        : {}),
       authorship: evaluationCase.authorship,
       origin: evaluationCase.origin,
       archetype: evaluationCase.archetype,
@@ -454,10 +488,12 @@ export function evaluateWhySelections(
       groundTruthContext: evaluationCase.groundTruthContext,
       expectedSelectedCandidateIndex: expectedIndex,
       selected: predictedSelection,
+      ...(predicted ? { returnedWhy: predicted.why } : {}),
       selectedCandidateIndex: selectedCandidateIndex ?? null,
       preservesExpectedCandidate,
       isWrongCandidate,
       isUnanchored,
+      ...(isUnanchored ? { semanticParaphraseAccepted } : {}),
     });
 
     if (expectedSelection) expectedSelections += 1;
@@ -493,11 +529,13 @@ export function evaluateWhySelections(
         wrongCandidateSelections += 1;
       } else if (isUnanchored) {
         decisionTruePositives += 1;
-        if (allowParaphrasedEvidence) {
+        if (semanticParaphraseAccepted || allowParaphrasedEvidence) {
           truePositives += 1;
-        } else {
+        } else if (options?.isSupportedParaphrase) {
           falsePositives += 1;
           falseNegatives += 1;
+        } else {
+          unverifiedParaphrases += 1;
         }
       } else {
         truePositives += 1;
@@ -511,6 +549,7 @@ export function evaluateWhySelections(
 
     if (expectedSelection) {
       falseNegatives += 1;
+      if (!predictedSelection) omissions += 1;
       continue;
     }
 
@@ -535,8 +574,12 @@ export function evaluateWhySelections(
   predictedSelections += unexpectedSelections + duplicateSelections;
   falsePositives += unexpectedSelections + duplicateSelections;
 
-  const precision = ratio(truePositives, predictedSelections);
-  const recall = ratio(truePositives, expectedSelections);
+  const confirmedSelections = predictedSelections - unverifiedParaphrases;
+  const precision = ratio(truePositives, confirmedSelections);
+  const recall = ratio(
+    truePositives,
+    expectedSelections - unverifiedParaphrases,
+  );
   const f1 = f1Score(precision, recall);
 
   const decisionPrecision = ratio(decisionTruePositives, predictedSelections);
@@ -565,6 +608,8 @@ export function evaluateWhySelections(
     truePositives,
     falsePositives,
     falseNegatives,
+    omissions,
+    omissionRate: ratio(omissions, expectedSelections),
     precision,
     recall,
     f1,
@@ -581,6 +626,8 @@ export function evaluateWhySelections(
     duplicateSelections,
     wrongCandidateSelections,
     unanchoredSelections,
+    semanticParaphraseAcceptances,
+    unverifiedParaphrases,
     wrongChangeAcceptances,
     wrongChangeRejections,
     wrongChangeAcceptanceRate,
