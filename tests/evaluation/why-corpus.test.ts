@@ -14,7 +14,7 @@ import { evaluateJevConfidence } from '@/evaluation/why-evaluation.js';
 import type { WhySelectionDiagnostic } from '@/types/why.js';
 
 describe('WHY Evaluation Corpus Calibration (#205)', () => {
-  test('loads 96 benchmark cases (50 baseline + 29 counterfactual + 15 agent-written + 2 release examples) from tests/fixtures/why-corpus.json', () => {
+  test('loads 99 benchmark cases (50 baseline + 32 release counterfactual + 15 agent-written + 2 strong release examples) from tests/fixtures/why-corpus.json', () => {
     const fixturePath = path.resolve(
       process.cwd(),
       'tests/fixtures/why-corpus.json',
@@ -22,8 +22,8 @@ describe('WHY Evaluation Corpus Calibration (#205)', () => {
     expect(fs.existsSync(fixturePath)).toBe(true);
 
     const corpus = loadWhyEvaluationCorpus(fixturePath);
-    expect(corpus).toHaveLength(96);
-    expect(WHY_EVALUATION_CORPUS).toHaveLength(96);
+    expect(corpus).toHaveLength(99);
+    expect(WHY_EVALUATION_CORPUS).toHaveLength(99);
   });
 
   test('enforces unique IDs and unique PR numbers across all cases', () => {
@@ -173,11 +173,11 @@ describe('WHY Evaluation Corpus Calibration (#205)', () => {
 });
 
 describe('Counterfactual WHY Case Families (#237)', () => {
-  test('organizes 13 balanced counterfactual families (39 cases) with fixed change context and unique PR numbers', () => {
+  test('organizes 13 balanced counterfactual families (42 cases) with fixed change context and unique PR numbers', () => {
     const familyCases = WHY_EVALUATION_CORPUS.filter(
       (evaluationCase) => evaluationCase.familyId !== undefined,
     );
-    expect(familyCases).toHaveLength(39);
+    expect(familyCases).toHaveLength(42);
 
     const families = new Map<string, typeof familyCases>();
     for (const evaluationCase of familyCases) {
@@ -204,6 +204,9 @@ describe('Counterfactual WHY Case Families (#237)', () => {
         (evaluationCase) =>
           evaluationCase.counterfactualRole === 'missing-reason',
       );
+      const reversedOrder = group.filter(
+        (evaluationCase) => evaluationCase.candidateOrderReversed === true,
+      );
 
       expect(anchors).toHaveLength(1);
       expect(unrelated.length).toBeGreaterThanOrEqual(1);
@@ -211,6 +214,12 @@ describe('Counterfactual WHY Case Families (#237)', () => {
 
       const anchor = anchors[0]!;
       expect(anchor.expectedSelectedCandidateIndex).not.toBeNull();
+      const expectsReversedOrder = [
+        'release-475-primary-problem',
+        'release-481-user-consequence',
+        'release-497-compatibility-risk',
+      ].includes(familyId);
+      expect(reversedOrder).toHaveLength(expectsReversedOrder ? 1 : 0);
 
       for (const negativeVariant of [...unrelated, ...missingReason]) {
         expect(negativeVariant.expectedSelectedCandidateIndex).toBeNull();
@@ -230,6 +239,16 @@ describe('Counterfactual WHY Case Families (#237)', () => {
         );
         expect(negativeVariant.familyId).toBe(familyId);
       }
+
+      if (expectsReversedOrder) {
+        const reversed = reversedOrder[0]!;
+        expect(reversed.expectedSelectedCandidateIndex).not.toBeNull();
+        expect(reversed.item.candidates).toEqual(
+          [...anchor.item.candidates].reverse(),
+        );
+        expect(reversed.item.title).toBe(anchor.item.title);
+        expect(reversed.item.itemText).toBe(anchor.item.itemText);
+      }
     }
   });
 
@@ -240,12 +259,12 @@ describe('Counterfactual WHY Case Families (#237)', () => {
         [475, 481, 493, 494, 497].includes(evaluationCase.sourcePullRequest),
     );
 
-    expect(releaseCases).toHaveLength(11);
+    expect(releaseCases).toHaveLength(14);
     for (const pullRequest of [475, 481, 497]) {
       const family = releaseCases.filter(
         (evaluationCase) => evaluationCase.sourcePullRequest === pullRequest,
       );
-      expect(family).toHaveLength(3);
+      expect(family).toHaveLength(4);
       expect(
         family.some(
           (evaluationCase) =>
@@ -256,6 +275,11 @@ describe('Counterfactual WHY Case Families (#237)', () => {
         family.some(
           (evaluationCase) =>
             evaluationCase.expectedSelectedCandidateIndex === null,
+        ),
+      ).toBe(true);
+      expect(
+        family.some(
+          (evaluationCase) => evaluationCase.candidateOrderReversed === true,
         ),
       ).toBe(true);
     }

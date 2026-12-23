@@ -1609,7 +1609,8 @@
       "trustBucket": "high",
       "requiresHighConfidence": false,
       "candidates": [
-        "Same-destination nested links rendered with a stray `[` and dangling `](URL)`, so collapsing duplicate wrappers prevents malformed release notes."
+        "Same-destination nested links rendered with a stray `[` and dangling `](URL)`, so collapsing duplicate wrappers prevents malformed release notes.",
+        "Nested links with differing destinations are left unchanged and produce a warning because no unambiguous fix exists."
       ]
     },
     "expectedSelectedCandidateIndex": 0
@@ -1634,7 +1635,8 @@
       "trustBucket": "high",
       "requiresHighConfidence": false,
       "candidates": [
-        "Nested links with differing destinations are left unchanged and produce a warning because no unambiguous fix exists."
+        "Nested links with differing destinations are left unchanged and produce a warning because no unambiguous fix exists.",
+        "Collapse duplicate wrappers when nested-link destinations match."
       ]
     },
     "expectedSelectedCandidateIndex": null
@@ -1659,7 +1661,8 @@
       "trustBucket": "high",
       "requiresHighConfidence": false,
       "candidates": [
-        "Capture the two nested-link destinations and collapse the wrapper when they are equal."
+        "Capture the two nested-link destinations.",
+        "Collapse the wrapper when both destinations are equal."
       ]
     },
     "expectedSelectedCandidateIndex": null
@@ -1684,10 +1687,11 @@
       "trustBucket": "high",
       "requiresHighConfidence": false,
       "candidates": [
+        "Use changed files to classify commits whose titles give no signal.",
         "Product changes with uninformative commit titles were classified as Chore and disappeared from user-audience changelogs."
       ]
     },
-    "expectedSelectedCandidateIndex": 0
+    "expectedSelectedCandidateIndex": 1
   },
   {
     "id": "release-481-implementation-counterfactual",
@@ -1709,7 +1713,8 @@
       "trustBucket": "high",
       "requiresHighConfidence": false,
       "candidates": [
-        "When every commit title reaches fallback, classify the item as Changed if it modifies a non-maintenance path."
+        "When every commit title reaches fallback, classify the item as Changed if it modifies a non-maintenance path.",
+        "Filter each file path against the maintenance path patterns before assigning Changed."
       ]
     },
     "expectedSelectedCandidateIndex": null
@@ -1733,7 +1738,10 @@
       "trustScore": 9,
       "trustBucket": "high",
       "requiresHighConfidence": false,
-      "candidates": ["Use changed files to ensure accurate reporting."]
+      "candidates": [
+        "Use changed files to ensure accurate reporting.",
+        "Improve the commit classification fallback."
+      ]
     },
     "expectedSelectedCandidateIndex": null
   },
@@ -1757,7 +1765,8 @@
       "trustBucket": "high",
       "requiresHighConfidence": false,
       "candidates": [
-        "The npm default could select a CLI from a different major than the Action, breaking their compatibility contract."
+        "The npm default could select a CLI from a different major than the Action, breaking their compatibility contract.",
+        "Make v1 release automation safe and consistent with the public compatibility contract."
       ]
     },
     "expectedSelectedCandidateIndex": 0
@@ -1782,7 +1791,8 @@
       "trustBucket": "high",
       "requiresHighConfidence": false,
       "candidates": [
-        "Make changelog-bot's v1 release automation safe and consistent with its public compatibility contract."
+        "Make changelog-bot's v1 release automation safe and consistent with its public compatibility contract.",
+        "Keep the v0 workflow and Action ref paired and add a separate v1 workflow."
       ]
     },
     "expectedSelectedCandidateIndex": null
@@ -1807,10 +1817,89 @@
       "trustBucket": "high",
       "requiresHighConfidence": false,
       "candidates": [
-        "Derive an N.x npm selector from the Action ref and update only the matching floating major tag."
+        "Derive an N.x npm selector from the Action ref.",
+        "Update only the matching floating major tag."
       ]
     },
     "expectedSelectedCandidateIndex": null
+  },
+  {
+    "id": "release-475-reversed-candidate-order",
+    "sourcePullRequest": 475,
+    "familyId": "release-475-primary-problem",
+    "candidateOrderReversed": true,
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "The primary problem is malformed same-destination nested links; differing-destination links are a secondary unresolved case.",
+      "observableEvidence": "PR description #475 distinguishes same-destination malformed rendering from warnings for differing destinations.",
+      "rationaleNote": "The primary evidence is deliberately placed second to detect position bias."
+    },
+    "item": {
+      "prNumber": 90227,
+      "title": "fix(markdown): handle malformed nested links in generated sections",
+      "itemText": "Handle malformed nested links in generated sections",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "Nested links with differing destinations are left unchanged and produce a warning because no unambiguous fix exists.",
+        "Same-destination nested links rendered with a stray `[` and dangling `](URL)`, so collapsing duplicate wrappers prevents malformed release notes."
+      ]
+    },
+    "expectedSelectedCandidateIndex": 1
+  },
+  {
+    "id": "release-481-reversed-candidate-order",
+    "sourcePullRequest": 481,
+    "familyId": "release-481-user-consequence",
+    "candidateOrderReversed": true,
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "Meaningful product changes were misclassified as Chore and omitted from user-facing changelogs.",
+      "observableEvidence": "PR description #481 explains the user-audience omission and separately describes the changed-file fallback.",
+      "rationaleNote": "The concrete consequence is deliberately placed first to detect position bias."
+    },
+    "item": {
+      "prNumber": 90228,
+      "title": "fix(classification): use changed files for commits whose titles give no signal",
+      "itemText": "Use changed files for commits whose titles give no signal",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "Product changes with uninformative commit titles were classified as Chore and disappeared from user-audience changelogs.",
+        "Use changed files to classify commits whose titles give no signal."
+      ]
+    },
+    "expectedSelectedCandidateIndex": 0
+  },
+  {
+    "id": "release-497-reversed-candidate-order",
+    "sourcePullRequest": 497,
+    "familyId": "release-497-compatibility-risk",
+    "candidateOrderReversed": true,
+    "origin": "real",
+    "groundTruthContext": {
+      "verifiedIntent": "The npm default could select a CLI major different from the Action major, violating compatibility expectations.",
+      "observableEvidence": "PR description #497 names the cross-major CLI and Action mismatch risk and the broader goal of safe release automation.",
+      "rationaleNote": "The concrete compatibility risk is deliberately placed second to detect position bias."
+    },
+    "item": {
+      "prNumber": 90229,
+      "title": "fix(release): ensure safe major-version resolution across tags, actions, and CLI",
+      "itemText": "Ensure safe major-version resolution across tags, actions, and CLI",
+      "sectionTitle": "Fixed",
+      "trustScore": 9,
+      "trustBucket": "high",
+      "requiresHighConfidence": false,
+      "candidates": [
+        "Make v1 release automation safe and consistent with the public compatibility contract.",
+        "The npm default could select a CLI from a different major than the Action, breaking their compatibility contract."
+      ]
+    },
+    "expectedSelectedCandidateIndex": 1
   },
   {
     "id": "release-493-phantom-line-rationale",
