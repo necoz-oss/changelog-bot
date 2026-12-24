@@ -32,8 +32,8 @@ The command prints the proposed `CHANGELOG.md`. Use `--output file` to write loc
 
 - Builds release entries from Git history, PR titles, and GitHub release notes, with compare links and duplicate-version checks.
 - Supports `all` and `user` audiences, configurable output destinations, and optional OpenAI, Anthropic, Gemini, or xAI generation.
-- Runs as a CLI, composite GitHub Action, or reusable workflow. See [GitHub Actions](GITHUB_ACTIONS.md).
-- Can add optional WHY notes from PR and issue evidence. WHY is best-effort and probabilistic: unsupported or unclear reasons should be omitted, but generated notes can still be wrong. Review them before publishing. The experimental Jev engine is documented in [WHY.md](WHY.md).
+- Runs as a CLI, composite GitHub Action, or reusable workflow. See [GitHub Actions](https://github.com/necoz-oss/changelog-bot/blob/main/GITHUB_ACTIONS.md).
+- Can add optional WHY notes from PR and issue evidence. WHY is best-effort and probabilistic: unsupported or unclear reasons should be omitted, but generated notes can still be wrong. Review them before publishing. The experimental Jev engine is documented in [WHY.md](https://github.com/necoz-oss/changelog-bot/blob/main/WHY.md).
 
 A release entry looks like this:
 
@@ -71,12 +71,12 @@ jobs:
           dry-run: 'true'
 ```
 
-For publishing, remove `dry-run` and grant the workflow the write permissions above. Add the selected provider key only when you want AI generation. See [GitHub Actions](GITHUB_ACTIONS.md) for release workflows and authentication details.
+To create a PR, use the [release workflow example](https://github.com/necoz-oss/changelog-bot/blob/main/GITHUB_ACTIONS.md#create-a-changelog-pull-request). Removing `dry-run` alone is not enough: PR creation also needs GitHub authentication and the write permissions shown there. Add a provider key only when you want AI generation.
 
 ## Reference
 
-- [CLI flags and public input contract](CLI_REFERENCE.md)
-- [Configuration, environment variables, and exit codes](CONFIGURATION.md)
-- [Output destinations](OUTPUT_DESTINATIONS.md)
-- [WHY notes and their limitations](WHY.md)
-- [Contributing](CONTRIBUTING.md) · [Development](DEVELOPER.md)
+- [CLI flags and public input contract](https://github.com/necoz-oss/changelog-bot/blob/main/CLI_REFERENCE.md)
+- [Configuration, environment variables, and exit codes](https://github.com/necoz-oss/changelog-bot/blob/main/CONFIGURATION.md)
+- [Output destinations](https://github.com/necoz-oss/changelog-bot/blob/main/OUTPUT_DESTINATIONS.md)
+- [WHY notes and their limitations](https://github.com/necoz-oss/changelog-bot/blob/main/WHY.md)
+- [Contributing](https://github.com/necoz-oss/changelog-bot/blob/main/CONTRIBUTING.md) · [Development](https://github.com/necoz-oss/changelog-bot/blob/main/DEVELOPER.md)

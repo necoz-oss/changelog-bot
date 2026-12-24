@@ -63,7 +63,28 @@ The `GITHUB_TOKEN` needs permission to push the changelog branch and create the 
 
 ## Reusable workflow and outputs
 
-The v0 reusable workflow is `.github/workflows/changelog.yaml`. Pin the workflow and Action to matching released refs. Its inputs use snake_case; Action inputs use kebab-case. Boolean inputs are strings (`'true'` or `'false'`).
+Call the v0 reusable workflow from a release workflow. The explicit `REPO_TOKEN` mapping gives it the caller's `GITHUB_TOKEN` for pushing the changelog branch and opening a PR.
+
+```yaml
+name: Changelog
+on:
+  release:
+    types: [published]
+jobs:
+  changelog:
+    uses: necoz-oss/changelog-bot/.github/workflows/changelog.yaml@v0.14.1
+    permissions:
+      contents: write
+      pull-requests: write
+    with:
+      release_tag: ${{ github.event.release.tag_name }}
+      release_name: ${{ github.event.release.tag_name }}
+      npm_version: 0.14.1
+    secrets:
+      REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+```
+
+`GITHUB_TOKEN` takes precedence over GitHub App credentials. When using an App, pass `CHANGELOG_BOT_APP_ID` and `CHANGELOG_BOT_APP_PRIVATE_KEY` (and optionally `CHANGELOG_BOT_APP_INSTALLATION_ID`) as secrets and omit `REPO_TOKEN`, so the App credentials are used.
 
 The Action exposes the `release-notes` output when `output: stdout` is selected. `pull-request` is the default output destination; `file` writes `CHANGELOG.md` in the runner workspace.
 
