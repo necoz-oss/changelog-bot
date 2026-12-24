@@ -7,6 +7,7 @@ export const README_CONTRACT_HEADING =
 export const README_PATH = 'README.md';
 export const ACTION_PATH = 'action.yml';
 export const WORKFLOW_PATH = '.github/workflows/changelog.yaml';
+export const WORKFLOW_V1_PATH = '.github/workflows/changelog-v1.yaml';
 
 const REPO_ROOT = process.cwd();
 
@@ -359,6 +360,47 @@ export const PUBLIC_OPTIONS: readonly PublicOption[] = [
   },
 ];
 
+export type WorkflowSecret = {
+  /** Secret declared under `on.workflow_call.secrets`. */
+  name: string;
+  /** Expected `required:` of the declaration. */
+  required: boolean;
+  /** Action step variable that receives it. */
+  envName: string;
+};
+
+/**
+ * Secrets of the reusable workflows. Each versioned file is checked against
+ * this table, so a mistake copied into both of them still fails. All of them
+ * are optional: a caller passes REPO_TOKEN or the App credentials, and only the
+ * provider keys it uses.
+ */
+export const WORKFLOW_SECRETS: readonly WorkflowSecret[] = [
+  // WHY: No `github.token` fallback. The CLI prefers GITHUB_TOKEN over the App
+  // credentials, so a fallback would turn GitHub App authentication off.
+  { name: 'REPO_TOKEN', required: false, envName: 'GITHUB_TOKEN' },
+  {
+    name: 'CHANGELOG_BOT_APP_ID',
+    required: false,
+    envName: 'CHANGELOG_BOT_APP_ID',
+  },
+  {
+    name: 'CHANGELOG_BOT_APP_PRIVATE_KEY',
+    required: false,
+    envName: 'CHANGELOG_BOT_APP_PRIVATE_KEY',
+  },
+  {
+    name: 'CHANGELOG_BOT_APP_INSTALLATION_ID',
+    required: false,
+    envName: 'CHANGELOG_BOT_APP_INSTALLATION_ID',
+  },
+  { name: 'OPENAI_API_KEY', required: false, envName: 'OPENAI_API_KEY' },
+  { name: 'ANTHROPIC_API_KEY', required: false, envName: 'ANTHROPIC_API_KEY' },
+  { name: 'GEMINI_API_KEY', required: false, envName: 'GEMINI_API_KEY' },
+  { name: 'XAI_API_KEY', required: false, envName: 'XAI_API_KEY' },
+  { name: 'TYPESAFE_API_KEY', required: false, envName: 'TYPESAFE_API_KEY' },
+];
+
 export function optionForActionInput(
   actionInput: string,
 ): PublicOption | undefined {
@@ -378,6 +420,10 @@ export function oppositeFlag(cliFlag: string): string {
 
 export function inputsExpression(name: string): string {
   return '${{ inputs.' + name + ' }}';
+}
+
+export function secretsExpression(name: string): string {
+  return '${{ secrets.' + name + ' }}';
 }
 
 /** Name of the input a `${{ inputs.x }}` or `${{ inputs['x'] }}` value reads. */
