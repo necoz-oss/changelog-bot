@@ -1,9 +1,9 @@
 <h1 align="center">
-  <img src="https://raw.githubusercontent.com/necoz-oss/changelog-bot/main/public/ChangelogBot_logo02.png" alt="changelog-bot type logo" width="360" />
+  <img src="https://raw.githubusercontent.com/necoz-oss/changelog-bot/main/public/ChangelogBot_logo02.png" alt="changelog-bot" width="360" />
 </h1>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/necoz-oss/changelog-bot/main/public/ChangelogBot_image.png" width="600px" align="center" alt="changelog-bot logo" />
+  <img src="https://raw.githubusercontent.com/necoz-oss/changelog-bot/main/public/ChangelogBot_image.png" width="600px" align="center" alt="" />
 </p>
 
 Releases should feel exciting, not tedious.
@@ -80,3 +80,7 @@ To create a PR, use the [release workflow example](https://github.com/necoz-oss/
 - [Output destinations](https://github.com/necoz-oss/changelog-bot/blob/main/OUTPUT_DESTINATIONS.md)
 - [WHY notes and their limitations](https://github.com/necoz-oss/changelog-bot/blob/main/WHY.md)
 - [Contributing](https://github.com/necoz-oss/changelog-bot/blob/main/CONTRIBUTING.md) · [Development](https://github.com/necoz-oss/changelog-bot/blob/main/DEVELOPER.md)
+
+## License
+
+MIT. See the [license](https://github.com/necoz-oss/changelog-bot/blob/main/LICENSE).
