@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CliOptions } from '@/schema/cli.js';
 
-export const README_CONTRACT_HEADING =
-  '### Public contract: CLI, Action, reusable workflow, and config';
-export const README_PATH = 'README.md';
+export const PUBLIC_CONTRACT_HEADING =
+  '## Public contract: CLI, Action, reusable workflow, and config';
+export const PUBLIC_CONTRACT_PATH = 'CLI_REFERENCE.md';
+export const CONFIGURATION_PATH = 'CONFIGURATION.md';
 export const ACTION_PATH = 'action.yml';
 export const WORKFLOW_PATH = '.github/workflows/changelog.yaml';
 export const WORKFLOW_V1_PATH = '.github/workflows/changelog-v1.yaml';
@@ -12,7 +13,7 @@ export const WORKFLOW_V1_PATH = '.github/workflows/changelog-v1.yaml';
 const REPO_ROOT = process.cwd();
 
 export type ContractRow = {
-  /** Human-readable table purpose from README. */
+  /** Human-readable table purpose from the CLI reference. */
   purpose: string;
   /** CLI flags listed in the public contract table. */
   cliFlags: string[];
@@ -61,7 +62,7 @@ export type ValueKind =
   | 'action-only';
 
 export type PublicOption = {
-  /** README purpose cell; rows are compared in README order. */
+  /** CLI reference purpose cell; rows are compared in README order. */
   purpose: string;
   /** CLI flag as documented; booleans also accept the opposite form. */
   cliFlag?: string;
@@ -86,7 +87,7 @@ export type PublicOption = {
 };
 
 /**
- * The public contract, one entry per README row. Every surface is checked
+ * The public contract, one entry per CLI reference row. Every surface is checked
  * against this table row by row, so a swapped or dropped mapping fails even
  * when the declared name sets still match.
  */

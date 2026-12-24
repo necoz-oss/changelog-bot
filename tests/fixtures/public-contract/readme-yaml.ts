@@ -2,7 +2,7 @@ import { load } from 'js-yaml';
 import {
   ACTION_PATH,
   PUBLIC_OPTIONS,
-  README_CONTRACT_HEADING,
+  PUBLIC_CONTRACT_HEADING,
   WORKFLOW_PATH,
   WORKFLOW_SECRETS,
   actionEnvName,
@@ -213,11 +213,11 @@ export function extractWorkflowInputs(workflowYaml: string): string[] {
 }
 
 export function readPublicContractCells(readmeText: string): string[][] {
-  const tableStart = readmeText.indexOf(README_CONTRACT_HEADING);
+  const tableStart = readmeText.indexOf(PUBLIC_CONTRACT_HEADING);
   const outputsStart =
     tableStart === -1 ? -1 : readmeText.indexOf('\nOutputs:\n', tableStart);
   if (outputsStart === -1) {
-    throw new Error('Could not find the README public contract table');
+    throw new Error('Could not find the CLI reference public contract table');
   }
 
   return readmeText
@@ -233,20 +233,20 @@ export function readPublicContractCells(readmeText: string): string[][] {
     );
 }
 
-/** README contract table against PUBLIC_OPTIONS, row by row. */
+/** CLI reference contract table against PUBLIC_OPTIONS, row by row. */
 export function collectReadmeProblems(readmeText: string): string[] {
   const rows = readPublicContractCells(readmeText);
   const problems: string[] = [];
   if (rows.length !== PUBLIC_OPTIONS.length) {
     problems.push(
-      `README: the table has ${rows.length} rows, the contract has ${PUBLIC_OPTIONS.length}`,
+      `CLI reference: the table has ${rows.length} rows, the contract has ${PUBLIC_OPTIONS.length}`,
     );
   }
   PUBLIC_OPTIONS.forEach((option, index) => {
     const cells = rows[index];
     if (!cells) return;
     const [purpose, cliCell, actionCell, workflowCell, configCell] = cells;
-    const prefix = `README: ${option.purpose}:`;
+    const prefix = `CLI reference: ${option.purpose}:`;
     if (purpose !== option.purpose) {
       problems.push(`${prefix} row ${index + 1} is "${purpose}"`);
       return;
