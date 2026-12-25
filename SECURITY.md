@@ -2,14 +2,14 @@
 
 ## Supported Versions
 
-The following versions of `@nyaomaru/changelog-bot` currently receive security updates and bug fixes:
+Only the latest published version of `@nyaomaru/changelog-bot` currently receives security updates and bug fixes.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.10.x  | :white_check_mark: |
-| < 0.10  | :x:                |
+| Version                                                                                | Supported          |
+| -------------------------------------------------------------------------------------- | ------------------ |
+| [Latest published release](https://github.com/necoz-oss/changelog-bot/releases/latest) | :white_check_mark: |
+| Earlier releases                                                                       | :x:                |
 
-We strongly recommend always running the latest minor or patch release.
+We recommend updating to the latest published release.
 
 ## Reporting a Vulnerability
 

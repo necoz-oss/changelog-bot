@@ -1,7 +1,8 @@
 import { describe, expect, test } from '@jest/globals';
 import {
   ACTION_PATH,
-  README_PATH,
+  CONFIGURATION_PATH,
+  PUBLIC_CONTRACT_PATH,
   WORKFLOW_PATH,
   WORKFLOW_V1_PATH,
   readRepoFile,
@@ -23,10 +24,12 @@ import {
   extractYargsOptions,
 } from '../fixtures/public-contract/readme-yaml.js';
 
-describe('README contract parity', () => {
-  const contractRows = extractPublicContractRows(readRepoFile(README_PATH));
+describe('CLI reference contract parity', () => {
+  const contractRows = extractPublicContractRows(
+    readRepoFile(PUBLIC_CONTRACT_PATH),
+  );
 
-  test('README public contract table covers CLI flags parsed by yargs', () => {
+  test('CLI reference public contract table covers CLI flags parsed by yargs', () => {
     // Given
     const cliArgsSource = readRepoFile('src/lib/cli-args.ts');
 
@@ -40,7 +43,7 @@ describe('README contract parity', () => {
     expect(documentedCliOptions).toEqual(yargsOptions);
   });
 
-  test('README public contract table covers config file keys', () => {
+  test('CLI reference public contract table covers config file keys', () => {
     // Given
     const configSchemaSource = readRepoFile('src/schema/config-file.ts');
 
@@ -56,7 +59,7 @@ describe('README contract parity', () => {
     expect(documentedConfigKeys).toEqual(schemaKeys);
   });
 
-  test('README public contract table covers action inputs', () => {
+  test('CLI reference public contract table covers action inputs', () => {
     // Given
     const actionYaml = readRepoFile(ACTION_PATH);
 
@@ -72,7 +75,7 @@ describe('README contract parity', () => {
     expect(documentedActionInputs).toEqual(actionInputs);
   });
 
-  test('README public contract table covers reusable workflow inputs', () => {
+  test('CLI reference public contract table covers reusable workflow inputs', () => {
     // Given
     const workflowYaml = readRepoFile(WORKFLOW_PATH);
 
@@ -106,8 +109,10 @@ describe('README contract parity', () => {
     expect(uniqueSorted(workflowInputsAsActionNames)).toEqual(actionInputs);
   });
 
-  test('README contract table matches the contract row by row', () => {
-    expect(collectReadmeProblems(readRepoFile(README_PATH))).toEqual([]);
+  test('CLI reference contract table matches the contract row by row', () => {
+    expect(collectReadmeProblems(readRepoFile(PUBLIC_CONTRACT_PATH))).toEqual(
+      [],
+    );
   });
 });
 
@@ -115,11 +120,11 @@ describe('documented public surfaces', () => {
   test('exposes release notes as a documented action output', () => {
     // Given
     const actionPath = 'action.yml';
-    const readmePath = 'README.md';
+    const referencePath = PUBLIC_CONTRACT_PATH;
 
     // When
     const actionYaml = readRepoFile(actionPath);
-    const readmeText = readRepoFile(readmePath);
+    const referenceText = readRepoFile(referencePath);
 
     // Then
     expect(actionYaml).toContain('\noutputs:\n  release-notes:\n');
@@ -128,7 +133,7 @@ describe('documented public surfaces', () => {
     );
     expect(actionYaml).toContain('id: changelog-bot');
     expect(actionYaml).toContain('>> "${GITHUB_OUTPUT}"');
-    expect(readmeText).toContain('| `release-notes` |');
+    expect(referenceText).toContain('| `release-notes` |');
   });
 
   test('forwards the changelog drift check through CI wrappers', () => {
@@ -162,7 +167,7 @@ describe('documented public surfaces', () => {
   test('documents every accepted environment variable', () => {
     // Given
     const schema = readRepoFile('src/schema/env.ts');
-    const readme = readRepoFile(README_PATH);
+    const reference = readRepoFile(CONFIGURATION_PATH);
 
     // When
     const names = [...schema.matchAll(/^ {2}([A-Z][A-Z_]+):/gm)].map(
@@ -170,7 +175,7 @@ describe('documented public surfaces', () => {
     );
     // Then
     expect(names.length).toBeGreaterThan(0);
-    for (const name of names) expect(readme).toContain(`\`${name}\``);
+    for (const name of names) expect(reference).toContain(`\`${name}\``);
   });
 
   test('forwards the WHY engine and TypeSafe credential through CI wrappers', () => {

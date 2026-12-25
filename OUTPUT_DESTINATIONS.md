@@ -118,7 +118,7 @@ In the composite Action and the reusable workflow, the same check runs with `che
 
 ## Repository identity and authentication
 
-When running the CLI directly outside GitHub Actions, the repository identity (`owner/repo`) comes from `REPO_FULL_NAME`, then `GITHUB_REPOSITORY`, then the `origin` remote of `--repo-path`. Reading `origin` works the same for every destination and mode, makes no network call, and never uses credentials stored in the remote URL. In a fork clone `origin` is your fork; set `REPO_FULL_NAME` to target another repository. See [Repository identity](README.md#repository-identity) for the supported remote formats and shell examples.
+When running the CLI directly outside GitHub Actions, the repository identity (`owner/repo`) comes from `REPO_FULL_NAME`, then `GITHUB_REPOSITORY`, then the `origin` remote of `--repo-path`. Reading `origin` works the same for every destination and mode, makes no network call, and never uses credentials stored in the remote URL. In a fork clone `origin` is your fork; set `REPO_FULL_NAME` to target another repository. See [Repository identity](CONFIGURATION.md#repository-identity) for the supported remote formats and shell examples.
 
 Pull-request creation requires GitHub authentication with the necessary write permissions. File and stdout destinations do not require GitHub write authentication. However, private repositories and authenticated GitHub API lookups may still require credentials.
 
@@ -136,7 +136,7 @@ Two different choices appear in this table. `--output` selects a **delivery dest
 
 Notes on the table:
 
-- **Exit codes.** Every row exits `0` on success. `--check` exits non-zero when the changelog is missing or out of date; see the [exit code table](README.md#exit-codes) for the full list.
+- **Exit codes.** Every row exits `0` on success. `--check` exits non-zero when the changelog is missing or out of date; see the [exit code table](CONFIGURATION.md#exit-codes) for the full list.
 - **Workflow permissions.** Only `--output pull-request` needs write permissions: `contents: write` to push the changelog branch and `pull-requests: write` to open the PR. `issues: write` is optional and only applies labels. The other rows run with `contents: read` (add `pull-requests: read` if PR metadata should be read reliably).
 - **Read credentials are a separate question.** “GitHub write auth: not required” does not mean “no credentials”. Every row reads Git history and looks up pull request metadata and release notes through the GitHub API. On a private repository those lookups need a token, and anonymous API quotas are small enough that a public repository can hit the rate limit and fall back to degraded metadata.
 - **Nothing to release.** When a run produces no changes — including when `--audience user` filters every change out — each destination logs that and skips its delivery step instead of failing.
