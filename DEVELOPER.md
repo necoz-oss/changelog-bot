@@ -29,7 +29,7 @@ Using mise tasks:
   - cli.ts CLI entry wrapper (shebang + process wiring)
   - index.ts CLI implementation (Yargs) reused by the wrapper
   - lib/ git + changelog + PR + GitHub API helpers
-  - providers/ LLM providers (openai, anthropic) and JSON extraction utils
+  - providers/ LLM providers (OpenAI, Anthropic, Gemini, xAI), experimental TypeSafe Jev WHY extractor, and prompt helpers
   - utils/ helpers (classification, release parsing, PR mapping, HTTP, etc.)
   - schema/ Zod schemas for CLI/env/provider outputs
   - constants/ provider, prompt limits, git, changelog, time, etc.
@@ -58,27 +58,39 @@ node dist/cli.js \
   --dry-run
 ```
 
+`--provider` accepts `openai`, `anthropic`, `gemini`, or `xai` and defaults to `openai`. Provider keys are optional: without the selected key or with `--no-ai`, the same command uses deterministic fallback output.
+
 ## LLM Integration
 
-- Providers: `src/providers/openai.ts`, `src/providers/anthropic.ts`
-  - Both return the same output shape; `LLMOutputSchema` normalizes defaults.
-  - OpenAI uses Responses API; Anthropic uses Messages API.
+- Providers: `src/providers/openai.ts`, `src/providers/anthropic.ts`, `src/providers/gemini.ts`, `src/providers/xai.ts`
+  - All return the same output shape; `LLMOutputSchema` normalizes defaults.
+  - OpenAI uses the Responses API, Anthropic uses the Messages API, Gemini uses the generateContent REST API, and xAI uses the OpenAI-compatible Chat Completions API.
   - JSON extraction is robust to extra prose via `utils/json-extract.ts#extractJsonObject`.
 - Classification (`src/utils/classify.ts`)
   - Uses selected provider to map PR titles → categories.
   - On missing API key or error, falls back to `{ Chore: titles }` deterministically.
 - Provider HTTP (`src/utils/http.ts#postProviderJson`)
-  - Every provider call goes through `postProviderJson`: a 60s deadline per attempt that covers the body, and one retry for transient failures. `parseOrRetryLLMOutput` runs both generation attempts inside `withProviderDeadline`, so all their requests share one 130s budget. See README "Fallback behavior" for the policy.
+  - Every provider call goes through `postProviderJson`: a 60s deadline per attempt that covers the body, and one retry for transient failures. `parseOrRetryLLMOutput` runs both generation attempts inside `withProviderDeadline`, so all their requests share one 130s budget. See [Fallback behavior](CONFIGURATION.md#fallback-behavior) for the policy.
   - GitHub calls use `postJson`/`getJson`, which have no deadline or retry. Keep it that way so authentication semantics stay intact.
 - Fallback behavior (no AI)
-  - If keys are missing or model calls fail, the CLI builds a section from git logs (or GitHub Release Notes if provided) and continues.
+  - Provider credentials are optional. Without the selected provider key or with `--no-ai`, the CLI builds a section from git logs (or GitHub Release Notes if provided) and continues.
+  - `--require-provider` fails when the selected provider key is missing; `--fail-on-llm-error` fails on provider API or schema errors instead of falling back.
   - PR body is annotated with: “Generated without LLM. Reason: …”.
+- TypeSafe Jev (experimental, opt-in WHY extraction)
+  - `src/providers/jev-why.ts` backs `--why --why-engine jev`. Jev is not a `--provider` value and does not generate the changelog itself.
+  - Set `TYPESAFE_API_KEY` (`TYPESAFE_MODEL` optional, default `jev-latest`). Missing credentials skip WHY extraction with a diagnostic reason, and `--no-ai` disables this path. See [WHY.md](WHY.md) for the Jev engine details and limitations.
 
-Env vars (see README for full list):
+Env vars (see `.env.example`, `src/schema/env.ts`, and [CONFIGURATION.md](CONFIGURATION.md#environment-variables) for the full list):
 
-- `GITHUB_TOKEN` required to open a PR (not needed for `--dry-run`)
-- `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` optional
-- `REPO_FULL_NAME` optional, assists link resolution; when it and `GITHUB_REPOSITORY` are unset, the CLI reads the `origin` remote
+- Provider keys (all optional): `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`. Without the selected key or with `--no-ai`, the CLI uses deterministic fallback output.
+- Optional model overrides: `OPENAI_MODEL`, `ANTHROPIC_MODEL`, `GEMINI_MODEL`, `XAI_MODEL`.
+- `TYPESAFE_API_KEY` optional; required only with `--why --why-engine jev` (experimental). `TYPESAFE_MODEL` optional.
+- GitHub auth for PR creation (not needed for `--dry-run`): `GITHUB_TOKEN`, or GitHub App credentials `CHANGELOG_BOT_APP_ID` and `CHANGELOG_BOT_APP_PRIVATE_KEY` (`CHANGELOG_BOT_APP_INSTALLATION_ID` optional, auto-detected). When both `GITHUB_TOKEN` and App credentials are present, `GITHUB_TOKEN` takes precedence.
+- GitHub metadata lookups may still need authentication depending on the repository: private repositories need credentials, and a token makes WHY extraction more reliable because anonymous GitHub API quotas are limited. See [Create a changelog pull request](GITHUB_ACTIONS.md#create-a-changelog-pull-request), [Reusable workflow and outputs](GITHUB_ACTIONS.md#reusable-workflow-and-outputs), and [CONFIGURATION.md](CONFIGURATION.md#environment-variables) for setup details.
+- `CHANGELOG_BOT_API_BASE` optional GHES REST API base (for example `https://ghe.example.com/api/v3`); `GITHUB_API_BASE` is the fallback.
+- `REPO_FULL_NAME` optional, assists link resolution; when it and `GITHUB_REPOSITORY` are unset, the CLI reads the `origin` remote.
+
+Use placeholder credentials only; never commit real keys or tokens.
 
 ## Coding Style
 
@@ -184,6 +196,6 @@ Evaluation artifacts are uploaded as workflow run artifacts named `why-evaluatio
 
 - Use `--dry-run` to verify the generated section before writing/PR
 - Provide `--release-body` (or tag release notes) to guide the section
-- Without AI keys, expect deterministic fallback output and a PR note explaining why
+- Without provider keys or with `--no-ai`, expect deterministic fallback output and a PR note explaining why
 
 Happy hacking! 🛠✨
