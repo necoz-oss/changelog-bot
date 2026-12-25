@@ -36,7 +36,7 @@ Run tests:
 pnpm test
 ```
 
-Note: AI keys are optional. Without them, the CLI generates a deterministic fallback and annotates the PR body with the reason. `GITHUB_TOKEN` is only required when actually creating a PR (not for `--dry-run`).
+Note: Provider keys are optional. Supported providers are OpenAI, Anthropic, Gemini, and xAI; without the selected key or with `--no-ai`, the CLI generates deterministic fallback output and annotates the PR body with the reason. GitHub authentication is only required when actually creating a PR (not for `--dry-run`). See Environment below and [CONFIGURATION.md](CONFIGURATION.md#environment-variables) for details.
 
 ## 🙋 Claiming an issue
 
@@ -129,8 +129,25 @@ Types include: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
 
 ## 🔐 Environment
 
-- `GITHUB_TOKEN` required only to create a PR (omit for `--dry-run`)
-- `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` are optional; without them the CLI uses a fallback and continues
+Provider keys are optional. Select one with `--provider` (`openai`, `anthropic`, `gemini`, or `xai`; default `openai`) and set its key when you want AI generation or classification:
+
+- `OPENAI_API_KEY` (optional model override: `OPENAI_MODEL`)
+- `ANTHROPIC_API_KEY` (optional model override: `ANTHROPIC_MODEL`)
+- `GEMINI_API_KEY` (optional model override: `GEMINI_MODEL`)
+- `XAI_API_KEY` (optional model override: `XAI_MODEL`)
+
+Without the selected provider's key, or with `--no-ai`, the CLI uses deterministic fallback output and reports the reason in the PR body. Use `--require-provider` to fail when the selected key is missing, or `--fail-on-llm-error` to fail on provider API or schema errors. Use the placeholder names and values in [`.env.example`](.env.example) as a reference, and see [CONFIGURATION.md](CONFIGURATION.md#environment-variables) for the full variable list.
+
+TypeSafe Jev is an experimental, opt-in WHY-only engine, not a `--provider` value. Set `TYPESAFE_API_KEY` and pass `--why --why-engine jev`; `TYPESAFE_MODEL` optionally overrides the default `jev-latest`. `--no-ai` disables this path. See [WHY.md](WHY.md) for the Jev engine details and limitations.
+
+GitHub authentication is required for non-dry-run PR creation, not for `--dry-run`:
+
+- `GITHUB_TOKEN` (or a PAT stored there) can push the branch and open the PR.
+- GitHub App auth uses `CHANGELOG_BOT_APP_ID` and `CHANGELOG_BOT_APP_PRIVATE_KEY`; `CHANGELOG_BOT_APP_INSTALLATION_ID` is optional and auto-detected for the repository.
+- When both `GITHUB_TOKEN` and App credentials are present, `GITHUB_TOKEN` takes precedence.
+- `CHANGELOG_BOT_API_BASE` optionally points to a GHES REST API base such as `https://ghe.example.com/api/v3`.
+
+GitHub metadata lookups may still require authentication depending on the repository: private repositories need credentials, and a token makes WHY extraction more reliable because anonymous GitHub API quotas are limited. See [Create a changelog pull request](GITHUB_ACTIONS.md#create-a-changelog-pull-request), [Reusable workflow and outputs](GITHUB_ACTIONS.md#reusable-workflow-and-outputs), and [CONFIGURATION.md](CONFIGURATION.md#environment-variables) for detailed setup. Use placeholder credentials only and never commit real keys or tokens.
 
 ## 🔒 Security
 
@@ -142,15 +159,22 @@ Resolve the release tag in the upstream repository and put the release version i
 a comment on the same line as the pin. Check both the SHA and its version comment
 when reviewing dependency updates.
 
-Local `./` references resolve within the checked-out revision. The reusable
-changelog workflow intentionally follows `necoz-oss/changelog-bot@v0` so it uses
-the current release in its action major. The release-major contract is tracked in
-[#420](https://github.com/necoz-oss/changelog-bot/issues/420). Public examples may
-show the supported major tags.
+Local `./` references resolve within the checked-out revision. The two reusable
+changelog workflows intentionally reference the matching changelog-bot Action
+major tag, because GitHub Actions requires a literal `uses:` ref:
+
+- `.github/workflows/changelog.yaml` calls `necoz-oss/changelog-bot@v0`.
+- `.github/workflows/changelog-v1.yaml` calls `necoz-oss/changelog-bot@v1`.
+
+Stable `vN.x.y` releases move only the matching `vN` Action tag; prereleases do
+not move major tags. The v1 workflow and Action major tag are prepared for the
+upcoming v1 release and are not published yet. Do not present v1 as a published
+entry point until that release exists. The immutable SHA pin policy still applies
+to every external action and reusable workflow.
 
 The weekly GitHub Actions job in Dependabot updates SHA pins and release comments
 in `.github/workflows/` and the root `action.yml`. It skips the changelog-bot
-self-reference. Preserve that exception and SHA updates when consolidating the
+self-references. Preserve that exception and SHA updates when consolidating the
 dependency bots in [#459](https://github.com/necoz-oss/changelog-bot/issues/459).
 
 ### Reporting vulnerabilities
