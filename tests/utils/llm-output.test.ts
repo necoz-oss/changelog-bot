@@ -236,17 +236,21 @@ describe('llm-output', () => {
     const classifyChanges = jest.fn(async () => {
       throw new Error('classification should be skipped');
     });
+    const generate = jest.fn(async () => {
+      throw new Error('editorial generation should be skipped');
+    });
 
     const result = await buildChangelogLlmOutput(
       buildBaseParams({
         releaseBody: "## What's Changed\n- Add feature\n",
-        provider: { ...mockProvider, classifyChanges },
+        provider: { ...mockProvider, classifyChanges, generate },
         hasProviderKey: true,
         noAi: true,
       }),
     );
 
     expect(classifyChanges).not.toHaveBeenCalled();
+    expect(generate).not.toHaveBeenCalled();
     expect(result.aiUsed).toBe(false);
     expect(result.fallbackReasons).toEqual(
       expect.arrayContaining([
