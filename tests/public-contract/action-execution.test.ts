@@ -12,6 +12,10 @@ import {
   extractActionRunScript,
   withActionStub,
 } from '../fixtures/public-contract/action-run.js';
+import {
+  findActionStep,
+  parseYamlDocument,
+} from '../fixtures/public-contract/readme-yaml.js';
 
 /** Action refs that are not a version: a branch, a commit SHA and no ref. */
 const NON_VERSION_REFS = [
@@ -118,6 +122,20 @@ describe('action execution contract', () => {
 });
 
 describe('action npm version resolution', () => {
+  // WHY: The runs below set ACTION_REF themselves, so they can't notice a wrong
+  // source. github.ref_name, for example, is the caller's own branch or tag: a
+  // release of their v3.2.1 would select 3.x.
+  test('ACTION_REF is the ref of the Action itself', () => {
+    // Given
+    const root = parseYamlDocument(readRepoFile(ACTION_PATH), ACTION_PATH);
+
+    // When
+    const { env } = findActionStep(root, ACTION_PATH);
+
+    // Then
+    expect(env).toHaveProperty('ACTION_REF', '${{ github.action_ref }}');
+  });
+
   test.each([
     ['v0.14.0', '0.x'],
     ['v1.2.3', '1.x'],
