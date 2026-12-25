@@ -24,12 +24,12 @@ Provider requests leave the local machine and are subject to the selected provid
 
 ## Failure behavior and safer operation
 
-By default, provider failures or invalid responses fall back to deterministic output or skip optional enrichment. `--fail-on-llm-error` makes generation, classification, and attempted WHY provider errors fail the run rather than silently fall back; it does not make model output semantically trustworthy. `--require-provider` fails when the selected generation provider key is missing. Other missing credentials and disabled AI follow their fallback paths. `--no-ai` skips generation, classification, and WHY provider calls. `--dry-run` previews output without writing a changelog, pushing a branch, or opening a PR; it does not prevent provider calls unless paired with `--no-ai`.
+By default, provider failures or invalid responses fall back to deterministic output or skip optional enrichment. `--fail-on-llm-error` makes generation, classification, and attempted WHY provider errors fail the run rather than silently fall back; it does not make model output semantically trustworthy. `--require-provider` fails when the selected generation provider key is missing. Other missing credentials and disabled AI follow their fallback paths. `--no-ai` skips generation, classification, and WHY provider calls. `--dry-run` outputs the generated changelog and diagnostics without writing a changelog, pushing a branch, or opening a PR; it does not prevent provider calls unless paired with `--no-ai`.
 
 Recommended practice:
 
-- Start with `--no-ai --dry-run` to inspect deterministic output without provider calls or repository writes.
-- When enabling AI, use `--dry-run` first and inspect the generated changelog and PR body before publication.
+- Start with `--no-ai --dry-run` to inspect the proposed changelog and diagnostics without provider calls or repository writes.
+- When enabling AI, review the changelog and diagnostics during `--dry-run`, then review the actual PR body before merging.
 - Give GitHub credentials only the permissions needed for the selected output. A preview needs read access; PR creation generally needs `contents: write` and `pull-requests: write`.
 - Keep provider keys and GitHub credentials in the Actions secrets store, and pass them only to the job that needs them.
 - Require human review of generated titles, categories, links, release notes, and WHY rationales before merge.
