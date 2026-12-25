@@ -79,6 +79,7 @@ To create a PR, use the [release workflow example](https://github.com/necoz-oss/
 - [Configuration, environment variables, and exit codes](https://github.com/necoz-oss/changelog-bot/blob/main/CONFIGURATION.md)
 - [Output destinations](https://github.com/necoz-oss/changelog-bot/blob/main/OUTPUT_DESTINATIONS.md)
 - [WHY notes and their limitations](https://github.com/necoz-oss/changelog-bot/blob/main/WHY.md)
+- [AI security boundaries and prompt-injection limitations](docs/AI_SECURITY.md)
 - [Contributing](https://github.com/necoz-oss/changelog-bot/blob/main/CONTRIBUTING.md) · [Development](https://github.com/necoz-oss/changelog-bot/blob/main/DEVELOPER.md)
 
 ## License
