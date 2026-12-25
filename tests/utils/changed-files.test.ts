@@ -214,4 +214,91 @@ describe('applyChangedFilesFallback', () => {
       [change.id]: SECTION_CHORE,
     });
   });
+
+  test('keeps Chore when changed paths contain only maintenance files or are empty', () => {
+    const change = commitChange('show where output was written to');
+    const assignments: CategoryAssignments = { [change.id]: SECTION_CHORE };
+
+    expect(
+      applyChangedFilesFallback([change], assignments, {
+        [sha]: [
+          'README.md',
+          'package.json',
+          'tests/utils/changed-files.test.ts',
+        ],
+      }),
+    ).toEqual({ [change.id]: SECTION_CHORE });
+    expect(
+      applyChangedFilesFallback([change], assignments, { [sha]: [] }),
+    ).toEqual({ [change.id]: SECTION_CHORE });
+  });
+
+  test('ignores an unrelated SHA in the changed-path map', () => {
+    const change = commitChange('show where output was written to');
+    const otherSha = '1111111111111111111111111111111111111111';
+    const assignments: CategoryAssignments = { [change.id]: SECTION_CHORE };
+
+    expect(
+      applyChangedFilesFallback([change], assignments, {
+        [otherSha]: ['src/panel/view.ts'],
+      }),
+    ).toEqual({ [change.id]: SECTION_CHORE });
+  });
+
+  test('promotes an eligible fallback commit to Changed for mixed maintenance and product paths', () => {
+    const change = commitChange('show where output was written to');
+    const assignments: CategoryAssignments = { [change.id]: SECTION_CHORE };
+
+    expect(
+      applyChangedFilesFallback([change], assignments, {
+        [sha]: ['README.md', 'src/panel/view.ts', 'package-lock.json'],
+      }),
+    ).toEqual({ [change.id]: SECTION_CHANGED });
+  });
+
+  test('classifies multiple commits independently in a single call', () => {
+    const shaMaintenance = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const shaMixed = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+    const shaMissing = 'cccccccccccccccccccccccccccccccccccccccc';
+    const shaClassified = 'dddddddddddddddddddddddddddddddddddddddd';
+
+    const makeCommit = (commitSha: string, title: string): ReleaseChange => ({
+      id: `commit:${commitSha}`,
+      origin: { kind: 'commit', sha: commitSha },
+      title,
+      rawTitle: title,
+    });
+
+    const maintenanceCommit = makeCommit(shaMaintenance, 'tidy up files');
+    const mixedCommit = makeCommit(
+      shaMixed,
+      'show where output was written to',
+    );
+    const missingCommit = makeCommit(shaMissing, 'adjust behavior');
+    const classifiedCommit = makeCommit(shaClassified, 'handle empty input');
+
+    const assignments: CategoryAssignments = {
+      [maintenanceCommit.id]: SECTION_CHORE,
+      [mixedCommit.id]: SECTION_CHORE,
+      [missingCommit.id]: SECTION_CHORE,
+      [classifiedCommit.id]: SECTION_FIXED,
+    };
+
+    expect(
+      applyChangedFilesFallback(
+        [maintenanceCommit, mixedCommit, missingCommit, classifiedCommit],
+        assignments,
+        {
+          [shaMaintenance]: ['docs/guide.md', 'tsconfig.json'],
+          [shaMixed]: ['README.md', 'src/core/markdownBuilder.ts'],
+          [shaClassified]: ['src/core/markdownBuilder.ts'],
+        },
+      ),
+    ).toEqual({
+      [maintenanceCommit.id]: SECTION_CHORE,
+      [mixedCommit.id]: SECTION_CHANGED,
+      [missingCommit.id]: SECTION_CHORE,
+      [classifiedCommit.id]: SECTION_FIXED,
+    });
+  });
 });
