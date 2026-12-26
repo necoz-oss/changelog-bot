@@ -148,7 +148,6 @@ h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.025em; line
 .code-block { border-color: var(--accent); }
 .code-block.cli { padding-bottom: 8px; }
 .code-tabs-frame { border-color: var(--accent); background: var(--code); }
-.code-tabs-actions { border-left: 1px solid var(--line); }
 .file-icon { color: var(--accent); font-size: 14px; }
 .markdown-block { overflow-x: auto; margin: 0; padding: 16px; color: var(--code-ink); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.8; tab-size: 2; white-space: pre; }
 .page-footer { display: flex; justify-content: space-between; padding: 18px 0 0; color: var(--muted); font-size: 11px; }
