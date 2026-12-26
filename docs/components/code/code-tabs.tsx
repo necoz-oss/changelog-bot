@@ -3,6 +3,7 @@
 import { Tabs } from '@/components/ui/tabs';
 import { CodeBlock } from '@/components/code/code-block';
 import { CopyButton } from '@/components/code/copy-button';
+import { cn } from '@/lib/utils';
 
 type CopyButtonOptions = {
   /** Accessible label for the copy button when provided. */
@@ -66,17 +67,19 @@ const CodeTabPanel = ({ item }: CodeTabPanelProps) => {
   }
 
   return (
-    <div className='flex w-full flex-col gap-2 text-sm'>
-      <div className='flex justify-end'>
+    <div className='code-tabs-frame flex w-full overflow-hidden rounded-md border text-sm'>
+      <CodeBlock
+        code={code}
+        language={language}
+        className={cn(codeClassName, 'min-w-0 flex-1 border-0 rounded-none')}
+      />
+      <div className='code-tabs-actions flex w-16 shrink-0 justify-end p-2'>
         <CopyButton
           text={code}
           className={copy.className}
           aria-label={copy.ariaLabel ?? `Copy ${label ?? value} code`}
           resetAfterMs={copy.resetAfterMs}
         />
-      </div>
-      <div className='w-full overflow-x-auto'>
-        <CodeBlock code={code} language={language} className={codeClassName} />
       </div>
     </div>
   );
