@@ -130,9 +130,8 @@ h1 { max-width: 840px; margin: 0; font-size: clamp(36px, 5vw, 48px); font-weight
 .hero-description { max-width: 620px; margin: 17px 0 0; color: var(--muted); font-size: 18px; line-height: 1.65; }
 .content-section { padding: 34px 0 44px; border-top: 1px solid var(--line); }
 .section-heading { display: flex; align-items: baseline; gap: 12px; }
-.section-index { color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
 h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.025em; line-height: 1.25; }
-.section-description { margin: 12px 0 20px 27px; color: var(--muted); font-size: 15px; }
+.section-description { margin: 12px 0 20px; color: var(--muted); font-size: 15px; }
 .code-card, .output-card { overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); box-shadow: var(--shadow); }
 .code-toolbar { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 13px; border-bottom: 1px solid var(--line); }
 .tabs { display: flex; align-self: stretch; gap: 16px; }
@@ -142,7 +141,8 @@ h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.025em; line
 .copy-button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--muted); cursor: pointer; font-size: 11px; }
 .copy-button:hover { border-color: var(--line); color: var(--ink); }
 .code-block, .markdown-block { overflow: auto; margin: 0; padding: 19px 21px 22px; color: var(--code-ink); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.8; tab-size: 2; white-space: pre; }
-.code-block { min-height: 186px; background: var(--code); }
+.code-block { background: var(--code); }
+.code-block.cli { padding-bottom: 8px; }
 .token-command, .token-key { color: #b7cf8e; }
 .token-package { color: #85aa55; }
 .token-flag { color: #9bc4db; }
@@ -166,7 +166,6 @@ h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.025em; line
   .hero-description { font-size: 16px; }
   .content-section { padding: 28px 0 34px; }
   h2 { font-size: 26px; }
-  .section-description { margin-left: 0; }
   .code-block { padding: 16px; font-size: 11px; }
   .markdown-block { padding: 15px; font-size: 10px; }
 }

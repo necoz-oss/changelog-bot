@@ -207,7 +207,6 @@ export function DocsShell({
             aria-labelledby='quick-start-title'
           >
             <div className='section-heading'>
-              <span className='section-index'>01</span>
               <h2 id='quick-start-title'>Quick Start</h2>
             </div>
             <p className='section-description'>
@@ -247,7 +246,7 @@ export function DocsShell({
                 </button>
               </div>
               <pre
-                className='code-block'
+                className={`code-block${activeTab === 'CLI' ? ' cli' : ''}`}
                 role='tabpanel'
                 aria-label={`${activeTab} code example`}
               >
@@ -271,11 +270,11 @@ export function DocsShell({
             aria-labelledby='example-title'
           >
             <div className='section-heading'>
-              <span className='section-index'>02</span>
               <h2 id='example-title'>Example Output</h2>
             </div>
             <p className='section-description'>
-              A real entry from this repository’s changelog.
+              A generated release entry with a version comparison and a link
+              back to its source pull request.
             </p>
             <div className='output-card'>
               <div className='output-label'>
