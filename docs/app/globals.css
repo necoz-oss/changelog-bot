@@ -128,7 +128,7 @@ button { color: inherit; }
 .hero-logo { display: block; width: 180px; height: auto; margin: 0 0 20px; }
 h1 { max-width: 840px; margin: 0; font-size: clamp(36px, 5vw, 48px); font-weight: 700; letter-spacing: -.035em; line-height: 1.15; }
 .hero-description { max-width: 620px; margin: 17px 0 0; color: var(--muted); font-size: 18px; line-height: 1.65; }
-.content-section { padding: 34px 0 44px; border-top: 1px solid var(--line); }
+.content-section { padding: 34px 0 44px; }
 .section-heading { display: flex; align-items: baseline; gap: 12px; }
 h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.025em; line-height: 1.25; }
 .section-description { margin: 12px 0 20px; color: var(--muted); font-size: 15px; }
@@ -152,7 +152,7 @@ h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.025em; line
 .file-icon { color: var(--accent); font-size: 14px; }
 .markdown-block { padding: 18px 20px 22px; font-size: 11px; }
 .markdown-block code { white-space: pre-wrap; overflow-wrap: anywhere; }
-.page-footer { display: flex; justify-content: space-between; padding: 18px 0 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.page-footer { display: flex; justify-content: space-between; padding: 18px 0 0; color: var(--muted); font-size: 11px; }
 
 @media (max-width: 760px) {
   .brand img { width: 112px; }
