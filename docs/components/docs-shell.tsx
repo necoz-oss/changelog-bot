@@ -119,14 +119,16 @@ export function DocsShell({
               <span />
             </span>
           </button>
-          <a
-            className='brand'
-            href='#home'
-            aria-label='changelog-bot docs home'
-          >
-            <img src='/ChangelogBot_logo02.svg' alt='' />
-            <span>docs</span>
-          </a>
+          <h1 className='site-title'>
+            <a
+              className='brand'
+              href='#home'
+              aria-label='changelog-bot docs home'
+            >
+              <img src='/ChangelogBot_logo02.svg' alt='changelog-bot' />
+              <span>docs</span>
+            </a>
+          </h1>
         </div>
         <div className='topbar-links'>
           <a href='https://github.com/necoz-oss/changelog-bot'>GitHub</a>
@@ -195,7 +197,9 @@ export function DocsShell({
               src='/ChangelogBot_logo01.svg'
               alt='changelog-bot'
             />
-            <h1 id='hero-title'>Releases should feel exciting, not tedious.</h1>
+            <p className='hero-title' id='hero-title'>
+              Releases should feel exciting, not tedious.
+            </p>
             <p className='hero-description'>
               Turn Git history, pull requests, and release notes into a readable
               changelog. Preview locally or automate it with GitHub Actions.
