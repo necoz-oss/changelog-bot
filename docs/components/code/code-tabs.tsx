@@ -73,7 +73,7 @@ const CodeTabPanel = ({ item }: CodeTabPanelProps) => {
         language={language}
         className={cn(codeClassName, 'min-w-0 flex-1 border-0 rounded-none')}
       />
-      <div className='code-tabs-actions flex w-16 shrink-0 justify-end p-2'>
+      <div className='code-tabs-actions flex w-16 shrink-0 items-start justify-end p-2'>
         <CopyButton
           text={code}
           className={copy.className}
