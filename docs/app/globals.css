@@ -147,16 +147,6 @@ h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.025em; line
 .section-description { margin: 12px 0 20px; color: var(--muted); font-size: 15px; }
 .code-block { border-color: var(--accent); }
 .code-block.cli { padding-bottom: 8px; }
-.quick-start-toolbar { display: flex; align-items: stretch; justify-content: space-between; min-height: 48px; padding: 0 13px; }
-.quick-start-tabs { display: flex; align-self: stretch; gap: 16px; }
-.quick-start-tab { position: relative; padding: 0 4px; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; }
-.quick-start-tab.selected { color: var(--ink); font-weight: 600; }
-.quick-start-tab.selected::after { position: absolute; right: 3px; bottom: -1px; left: 3px; height: 2px; background: var(--accent); content: ''; }
-.quick-start-copy { align-self: center; padding: 5px 8px; border-color: transparent; color: var(--muted); font-size: 11px; }
-.quick-start-copy:hover { border-color: var(--line); color: var(--ink); }
-.quick-start-content { padding: 0; }
-.quick-start-code { border: 0; border-radius: 0; padding: 19px 21px 22px; background: transparent; }
-.quick-start-code.cli { padding-bottom: 8px; }
 .file-icon { color: var(--accent); font-size: 14px; }
 .markdown-block { overflow-x: auto; margin: 0; padding: 16px; color: var(--code-ink); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.8; tab-size: 2; white-space: pre; }
 .page-footer { display: flex; justify-content: space-between; padding: 18px 0 0; color: var(--muted); font-size: 11px; }
@@ -173,8 +163,7 @@ h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.025em; line
   .hero-description { font-size: 15px; }
   .content-section { padding: 28px 0 34px; }
   h2 { font-size: 26px; }
-  .quick-start-code { padding: 16px; font-size: 11px; }
-  .quick-start-code.cli { padding-bottom: 8px; }
+  .code-block { padding: 16px; font-size: 11px; }
   .markdown-block { padding: 15px; font-size: 10px; }
 }
 

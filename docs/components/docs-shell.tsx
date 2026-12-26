@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CodeBlock } from '@/components/code/code-block';
-import { CopyButton } from '@/components/code/copy-button';
+import { CodeTabs } from '@/components/code/code-tabs';
 import { SiteHeader } from '@/components/navigation/site-header';
 import { Sidebar } from '@/components/navigation/sidebar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,9 +17,7 @@ export function DocsShell({
   actionExample,
   releaseExample,
 }: DocsShellProps) {
-  const [activeTab, setActiveTab] = useState<'CLI' | 'GitHub Action'>('CLI');
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const code = activeTab === 'CLI' ? cliExample : actionExample;
 
   function toggleTheme() {
     const root = document.documentElement;
@@ -75,42 +72,26 @@ export function DocsShell({
               Preview a changelog with the current published release. This runs
               without AI and does not write to your repository.
             </p>
-            <Card className='quick-start-card overflow-hidden'>
-              <CardHeader className='quick-start-toolbar'>
-                <div
-                  className='quick-start-tabs'
-                  role='tablist'
-                  aria-label='Quick Start example'
-                >
-                  {(['CLI', 'GitHub Action'] as const).map((tab) => (
-                    <button
-                      key={tab}
-                      className={`quick-start-tab${activeTab === tab ? ' selected' : ''}`}
-                      type='button'
-                      role='tab'
-                      aria-selected={activeTab === tab}
-                      onClick={() => setActiveTab(tab)}
-                    >
-                      {tab}
-                    </button>
-                  ))}
-                </div>
-                <CopyButton
-                  text={code}
-                  className='quick-start-copy'
-                  aria-label={`Copy ${activeTab} example`}
-                />
-              </CardHeader>
-              <CardContent className='quick-start-content'>
-                <div role='tabpanel' aria-label={`${activeTab} code example`}>
-                  <CodeBlock
-                    code={code}
-                    language={activeTab === 'CLI' ? 'bash' : 'yaml'}
-                    className={`quick-start-code${activeTab === 'CLI' ? ' cli' : ''}`}
-                  />
-                </div>
-              </CardContent>
-            </Card>
+            <CodeTabs
+              items={[
+                {
+                  value: 'CLI',
+                  code: cliExample,
+                  language: 'bash',
+                  codeClassName: 'cli',
+                  copy: { ariaLabel: 'Copy CLI example' },
+                },
+                {
+                  value: 'GitHub Action',
+                  code: actionExample,
+                  language: 'yaml',
+                  copy: { ariaLabel: 'Copy GitHub Action example' },
+                },
+              ]}
+              defaultValue='CLI'
+              className='quick-start-tabs overflow-hidden'
+              ariaLabel='Quick Start example'
+            />
           </section>
 
           <section
