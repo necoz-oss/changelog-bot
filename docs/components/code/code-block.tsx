@@ -17,6 +17,17 @@ Prism.languages.bash ??= {
   operator: /\\$/,
 };
 
+const yamlGrammar = Prism.languages.yaml;
+const yamlKeyGrammar = (yamlGrammar as Record<string, unknown> | undefined)
+  ?.key;
+if (
+  yamlKeyGrammar &&
+  typeof yamlKeyGrammar === 'object' &&
+  !Array.isArray(yamlKeyGrammar)
+) {
+  (yamlKeyGrammar as { alias: string }).alias = 'property';
+}
+
 export type CodeBlockProps = {
   /** Source code rendered inside the block. */
   code: string;
