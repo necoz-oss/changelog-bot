@@ -1,6 +1,9 @@
 dist
 node_modules
 coverage
+docs/.next
+docs/out
+docs/tsconfig.tsbuildinfo
 env
 .serena
 evaluations/reports

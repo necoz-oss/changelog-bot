@@ -13,6 +13,7 @@ export default defineConfig([
   globalIgnores([
     'dist/*',
     'docs/.next/*',
+    'docs/out/*',
     'docs/public/*',
     'evaluations/real-repo/.cache/*',
   ]),

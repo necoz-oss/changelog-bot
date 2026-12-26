@@ -1,0 +1,4 @@
+packages: []
+
+# WHY: Keep the docs app's dependency policy and lockfile separate from the CLI.
+minimumReleaseAge: 2880
