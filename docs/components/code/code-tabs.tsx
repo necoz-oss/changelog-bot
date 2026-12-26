@@ -68,13 +68,14 @@ const CodeTabPanel = ({ item }: CodeTabPanelProps) => {
 
   return (
     <div className='relative w-full overflow-x-auto text-sm'>
-      <CodeBlock code={code} language={language} className={codeClassName} />
+      <CodeBlock
+        code={code}
+        language={language}
+        className={cn(codeClassName, 'pt-12')}
+      />
       <CopyButton
         text={code}
-        className={cn(
-          'absolute right-2 top-1/2 -translate-y-1/2',
-          copy.className,
-        )}
+        className={cn('absolute right-2 top-2', copy.className)}
         aria-label={copy.ariaLabel ?? `Copy ${label ?? value} code`}
         resetAfterMs={copy.resetAfterMs}
       />
