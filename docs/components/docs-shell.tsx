@@ -102,8 +102,8 @@ export function DocsShell({
               <h2 id='example-title'>Example Output</h2>
             </div>
             <p className='section-description'>
-              A generated release entry with a version comparison and a link
-              back to its source pull request.
+              A real release excerpt showing change classification and a WHY
+              note extracted from release evidence.
             </p>
             <Card className='output-card overflow-hidden'>
               <CardHeader className='gap-2 border-b py-3'>

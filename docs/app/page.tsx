@@ -28,9 +28,14 @@ jobs:
 
 const releaseExample = `## [v0.14.1](https://github.com/necoz-oss/changelog-bot/compare/v0.14.0...v0.14.1)
 
-### Changed
+### Fixed
 
-- Classify eligible product changes from changed file paths when commit titles are unclear. ([#481](https://github.com/necoz-oss/changelog-bot/pull/481))`;
+- ensure safe major-version resolution across tags, actions, and CLI by @nyaomaru in [#497](https://github.com/necoz-oss/changelog-bot/pull/497)
+  - Why: Make changelog-bot's v1 release automation safe and consistent with the public compatibility contract.
+
+### Chore
+
+- bump the minor-and-patch group with 6 updates by @dependabot[bot] in [#485](https://github.com/necoz-oss/changelog-bot/pull/485)`;
 
 export default function HomePage() {
   return (
