@@ -1,5 +1,21 @@
-import { Highlight, themes } from 'prism-react-renderer';
+import { Highlight, Prism, themes } from 'prism-react-renderer';
 import { cn } from '@/lib/utils';
+
+// prism-react-renderer ships YAML, but not Bash. Register the small shell
+// grammar used by the Quick Start examples on the same Prism instance.
+Prism.languages.bash ??= {
+  comment: /#.*/,
+  string: {
+    pattern: /("|')(?:\\[\s\S]|(?!\1)[^\\])*\1/,
+    greedy: true,
+  },
+  'class-name': /@[\w-]+\/[\w-]+(?:@[\w.-]+)?/,
+  function: /\b(?:pnpm|npm|npx|node|git)\b/,
+  parameter: { pattern: /--[\w-]+/, alias: 'keyword' },
+  keyword: /\b(?:HEAD|true|false)\b/,
+  number: /\b\d+(?:\.\d+)+(?:-[\w.-]+)?\b/,
+  operator: /\\$/,
+};
 
 export type CodeBlockProps = {
   /** Source code rendered inside the block. */
