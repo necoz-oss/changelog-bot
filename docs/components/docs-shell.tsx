@@ -81,7 +81,7 @@ export function DocsShell({
 }: DocsShellProps) {
   const [activeTab, setActiveTab] = useState<'CLI' | 'GitHub Action'>('CLI');
   const [copied, setCopied] = useState(false);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const code = activeTab === 'CLI' ? cliExample : actionExample;
 
   async function copyCode() {
@@ -104,19 +104,30 @@ export function DocsShell({
   return (
     <div className='site-frame'>
       <header className='topbar'>
-        <button
-          className='mobile-menu icon-button'
-          type='button'
-          aria-label={mobileNavOpen ? 'Close navigation' : 'Open navigation'}
-          aria-expanded={mobileNavOpen}
-          onClick={() => setMobileNavOpen(!mobileNavOpen)}
-        >
-          <span aria-hidden='true'>{mobileNavOpen ? '×' : '☰'}</span>
-        </button>
-        <a className='brand' href='#home' aria-label='changelog-bot docs home'>
-          <img src='/ChangelogBot_logo02.svg' alt='' />
-          <span>docs</span>
-        </a>
+        <div className='topbar-start'>
+          <button
+            className='sidebar-toggle icon-button'
+            type='button'
+            aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+            aria-expanded={sidebarOpen}
+            aria-controls='docs-sidebar'
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+          >
+            <span className='hamburger' aria-hidden='true'>
+              <span />
+              <span />
+              <span />
+            </span>
+          </button>
+          <a
+            className='brand'
+            href='#home'
+            aria-label='changelog-bot docs home'
+          >
+            <img src='/ChangelogBot_logo02.svg' alt='' />
+            <span>docs</span>
+          </a>
+        </div>
         <div className='topbar-links'>
           <a href='https://github.com/necoz-oss/changelog-bot'>GitHub</a>
           <button
@@ -132,8 +143,11 @@ export function DocsShell({
 
       <div className='page-layout'>
         <aside
-          className={`sidebar${mobileNavOpen ? ' is-open' : ''}`}
+          id='docs-sidebar'
+          className={`sidebar${sidebarOpen ? ' is-open' : ''}`}
           aria-label='Documentation'
+          aria-hidden={!sidebarOpen}
+          inert={!sidebarOpen}
         >
           <p className='sidebar-label'>Documentation</p>
           <nav>
@@ -143,7 +157,7 @@ export function DocsShell({
                   className='nav-item active'
                   href='#home'
                   key={item}
-                  onClick={() => setMobileNavOpen(false)}
+                  onClick={() => setSidebarOpen(false)}
                 >
                   {item}
                 </a>
@@ -166,11 +180,11 @@ export function DocsShell({
           </div>
         </aside>
 
-        {mobileNavOpen && (
+        {sidebarOpen && (
           <button
             className='scrim'
             aria-label='Close navigation'
-            onClick={() => setMobileNavOpen(false)}
+            onClick={() => setSidebarOpen(false)}
           />
         )}
 
@@ -181,7 +195,6 @@ export function DocsShell({
               src='/ChangelogBot_logo01.svg'
               alt='changelog-bot'
             />
-            <p className='eyebrow'>changelog-bot</p>
             <h1 id='hero-title'>Releases should feel exciting, not tedious.</h1>
             <p className='hero-description'>
               Turn Git history, pull requests, and release notes into a readable
