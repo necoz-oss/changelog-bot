@@ -145,6 +145,26 @@ button { color: inherit; }
 .section-heading { display: flex; align-items: baseline; gap: 12px; }
 h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.025em; line-height: 1.25; }
 .section-description { margin: 12px 0 20px; color: var(--muted); font-size: 15px; }
+.intro-page-header { padding: 20px 0 22px; }
+.intro-page-header .section-description { margin-bottom: 0; }
+.intro-section { padding: 24px 0 30px; }
+.intro-value-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+.intro-value-card { border-color: var(--line); box-shadow: none; }
+.intro-value-card-header { padding: 17px 18px 12px; }
+.intro-value-card-title { color: var(--accent); font-size: 17px; line-height: 1.35; }
+.intro-value-card-content { padding: 0 18px 18px; color: var(--muted); font-size: 14px; }
+.intro-value-card-content p { margin: 0; }
+.intro-limitations { display: grid; gap: 9px; margin: 18px 0 0; padding-left: 22px; color: var(--muted); }
+.intro-limitations li { padding-left: 3px; }
+.intro-workflow { display: flex; align-items: center; gap: 24px; margin: 20px 0 0; padding: 0; list-style: none; }
+.intro-workflow li { position: relative; flex: 1; min-width: 0; }
+.intro-workflow li:first-child { flex: 1.7; }
+.intro-workflow li:not(:last-child)::after { position: absolute; top: 50%; right: -21px; color: var(--accent); content: '→'; font-size: 20px; line-height: 1; transform: translateY(-50%); }
+.intro-workflow-card { display: flex; align-items: center; justify-content: center; min-height: 78px; padding: 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 600; text-align: center; }
+.intro-workflow-bot { color: var(--accent); }
+.intro-workflow-note { margin: 18px 0 0; color: var(--muted); font-size: 14px; }
+.intro-closing { padding: 32px 0 8px; text-align: center; }
+.intro-closing h2 { color: var(--accent); font-size: 25px; }
 .code-block { border-color: var(--accent); }
 .code-block.cli { padding-bottom: 8px; }
 .code-tabs-frame { border-color: var(--accent); background: var(--code); }
@@ -163,6 +183,14 @@ h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.025em; line
   .hero-title { font-size: 20px; }
   .hero-description { font-size: 15px; }
   .content-section { padding: 28px 0 34px; }
+  .intro-page-header { padding: 16px 0 16px; }
+  .intro-section { padding: 20px 0 24px; }
+  .intro-value-grid { grid-template-columns: 1fr; gap: 10px; margin-top: 16px; }
+  .intro-workflow { flex-direction: column; align-items: stretch; gap: 22px; }
+  .intro-workflow li, .intro-workflow li:first-child { flex: none; width: 100%; }
+  .intro-workflow li:not(:last-child)::after { top: auto; right: 50%; bottom: -22px; transform: translateX(50%) rotate(90deg); }
+  .intro-closing { padding-top: 24px; }
+  .intro-closing h2 { font-size: 22px; }
   h2 { font-size: 26px; }
   .code-block { padding: 16px; font-size: 11px; }
   .markdown-block { padding: 15px; font-size: 10px; }

@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 type SiteHeaderProps = {
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
@@ -29,14 +31,10 @@ export function SiteHeader({
           </span>
         </button>
         <h1 className='site-title'>
-          <a
-            className='brand'
-            href='#home'
-            aria-label='changelog-bot docs home'
-          >
+          <Link className='brand' href='/' aria-label='changelog-bot docs home'>
             <img src='/ChangelogBot_logo02.svg' alt='changelog-bot' />
             <span>docs</span>
-          </a>
+          </Link>
         </h1>
       </div>
       <div className='topbar-links'>
