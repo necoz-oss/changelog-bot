@@ -116,6 +116,26 @@ In the composite Action and the reusable workflow, the same check runs with `che
 
 **Note:** like `--dry-run`, `--check` is a **mode**, not an output destination. Because it never delivers anything, it cannot be combined with `--dry-run`, `--dry-run-json-report`, or `--output file|stdout`.
 
+## Regenerating an existing release
+
+If the changelog this run reads already has a section for the target version, changelog-bot compares it with the newly generated section. Generated compare links, `Full Changelog` lines, line endings, and blank lines around the section are ignored. Everything else must match, including entries, wording, order, internal blank lines, and trailing spaces. Duplicate sections for the same version also conflict.
+
+When the content differs, the run fails with a regeneration conflict (exit code `65`) and leaves the changelog unchanged. Differing content is not merged automatically. This protects manual edits and entries moved from `[Unreleased]` into the release. To regenerate that version, update or remove the existing section first. `--check` reports the same conflict instead of ordinary drift, and `--dry-run` also fails because it previews the full updated file.
+
+To preview the newly generated release section without touching `CHANGELOG.md`, use `--output stdout`:
+
+```
+pnpm dlx @nyaomaru/changelog-bot \
+  --release-tag HEAD \
+  --release-name 1.2.0 \
+  --changelog-path CHANGELOG.md \
+  --output stdout
+```
+
+`--output stdout` prints only the new release section to standard output, sends logs to standard error, and does not modify the existing file, create a branch, or open a pull request. Because it never writes the changelog, it still prints the section when the existing release would cause a conflict. To preview the whole updated file instead, use `--dry-run`; a conflict is reported then too.
+
+The conflict check only reads the changelog in the working tree, normally the base branch checkout in a GitHub Actions release workflow. It does not inspect or merge manual edits on an existing open changelog PR branch. A rerun for the same version uses the `chore/changelog-v<version>` branch and a normal, non-force push. If that branch already exists with manual edits, local branch creation or the push fails, and the open PR is left unchanged. Edit the existing PR directly, or close it before rerunning.
+
 ## Repository identity and authentication
 
 When running the CLI directly outside GitHub Actions, the repository identity (`owner/repo`) comes from `REPO_FULL_NAME`, then `GITHUB_REPOSITORY`, then the `origin` remote of `--repo-path`. Reading `origin` works the same for every destination and mode, makes no network call, and never uses credentials stored in the remote URL. In a fork clone `origin` is your fork; set `REPO_FULL_NAME` to target another repository. See [Repository identity](CONFIGURATION.md#repository-identity) for the supported remote formats and shell examples.

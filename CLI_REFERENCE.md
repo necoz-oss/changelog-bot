@@ -64,3 +64,14 @@ Outputs:
 The default `pull-request` destination is unchanged and sets no output. An
 `output: stdout` set only in the config file is not detected by the Action, so
 pass `output: stdout` as an input to receive `release-notes`.
+
+## Regenerating an existing release
+
+If the changelog read by the run already has the target version section with
+different content, the run stops with exit code `65` and leaves the file
+unchanged. Generated compare links, `Full Changelog` lines, line endings, and
+blank lines around the section are ignored, but differing entries or wording
+are not merged automatically. `--output stdout` prints only the newly generated
+release section and does not modify the file. See
+[Output destinations](OUTPUT_DESTINATIONS.md#regenerating-an-existing-release)
+for the safe preview workflow and how existing open changelog PRs are handled.
