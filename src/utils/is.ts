@@ -72,18 +72,15 @@ export const isUndefined = isUndefinedValue;
 
 /**
  * Create a guard for instances of a constructor.
- * WHY: is-kit 1.6 types constructor parameters as `unknown[]`, which rejects
- * ordinary constructors under strict function variance even though runtime
- * instance checks do not invoke the constructor.
+ * The is-kit constructor signature is compatible with ordinary classes and
+ * required constructor arguments in the supported dependency range.
  * @param constructor Class constructor used for the instance check.
  * @returns Guard narrowing values to the constructor's instance type.
  */
-export function isInstanceOf<Instance>(
-  constructor: abstract new (...args: never[]) => Instance,
-): Guard<Instance> {
-  return createInstanceGuard(
-    constructor as unknown as abstract new (...args: unknown[]) => Instance,
-  );
+export function isInstanceOf<
+  C extends abstract new (...args: never[]) => unknown,
+>(constructor: C): Guard<InstanceType<C>> {
+  return createInstanceGuard(constructor);
 }
 
 /**
