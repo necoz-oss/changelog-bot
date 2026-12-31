@@ -563,6 +563,49 @@ describe('classifyGithubError retry-after extraction (alternate shapes)', () => 
     expect(failure.retryAfter).toBeUndefined();
   });
 
+  test('ignores malformed nested response fields and keeps rate-limit classification', () => {
+    const malformedResponseShapes = [
+      { status: 429, response: null },
+      { status: 429, response: 'not-an-object' },
+      { status: 429, response: { data: null, headers: null } },
+      { status: 429, response: { data: ['rate-limit'], headers: [] } },
+      {
+        status: 429,
+        response: {
+          data: { retryAfter: { seconds: 30 } },
+          headers: { 'retry-after': { seconds: 30 } },
+        },
+      },
+    ];
+
+    for (const errorCandidate of malformedResponseShapes) {
+      expect(classifyGithubError(errorCandidate, 'PR #42')).toEqual({
+        status: 'rate-limited',
+        message: 'GitHub API rate limit exceeded',
+        statusCode: 429,
+        retryAfter: undefined,
+      });
+    }
+  });
+
+  test('ignores malformed nested body fields when finding rate-limit messages', () => {
+    const malformedBodies = [
+      { status: 403, body: null },
+      { status: 403, body: 404 },
+      { status: 403, body: ['secondary rate limit'] },
+      { status: 403, body: { message: { text: 'secondary rate limit' } } },
+      { status: 403, body: { retry_after: { seconds: 30 } } },
+    ];
+
+    for (const errorCandidate of malformedBodies) {
+      expect(classifyGithubError(errorCandidate, 'PR #42')).toEqual({
+        status: 'unauthenticated',
+        message: 'GitHub API forbidden (403)',
+        statusCode: 403,
+      });
+    }
+  });
+
   test('direct retryAfter wins over retry_after and body values', () => {
     const failure = classifyGithubError(
       {
