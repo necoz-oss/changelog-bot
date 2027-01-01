@@ -15,10 +15,27 @@ updates:
           - minor
           - patch
 
+  - package-ecosystem: npm
+    directory: /docs
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 2
+    groups:
+      docs-minor-and-patch:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    # Security updates bypass cooldown automatically on GitHub.
+    cooldown:
+      default-days: 3
     ignore:
       # The reusable workflow follows the changelog-bot release major (#420).
       - dependency-name: necoz-oss/changelog-bot

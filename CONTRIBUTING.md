@@ -172,10 +172,14 @@ upcoming v1 release and are not published yet. Do not present v1 as a published
 entry point until that release exists. The immutable SHA pin policy still applies
 to every external action and reusable workflow.
 
-The weekly GitHub Actions job in Dependabot updates SHA pins and release comments
-in `.github/workflows/` and the root `action.yml`. It skips the changelog-bot
-self-references. Preserve that exception and SHA updates when consolidating the
-dependency bots in [#459](https://github.com/necoz-oss/changelog-bot/issues/459).
+Dependabot (configured in `.github/dependabot.yml`) is the single updater for
+routine dependency updates across root npm packages, `/docs` npm packages, and
+GitHub Actions. The weekly GitHub Actions job updates SHA pins and release
+comments in `.github/workflows/` and the root `action.yml`, and skips the
+changelog-bot self-references. Version updates use cooldown delays (2 days for
+npm, aligned with `minimumReleaseAge: 2880`; 3 days for GitHub Actions);
+security updates bypass cooldown. All dependency PRs require manual review —
+no automatic merging is enabled.
 
 ### Reporting vulnerabilities
 
