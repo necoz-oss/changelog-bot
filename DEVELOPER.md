@@ -103,6 +103,31 @@ Use placeholder credentials only; never commit real keys or tokens.
 
 See AGENTS.md for additional conventions used by this repo.
 
+## TypeScript and test toolchain
+
+Both TypeScript packages stay, along with Jest, because the tools that load the compiler API still reject TypeScript 7. These notes record that split. Pull-request CI checks that lint, the build, and the dist alias check still pass, so a later upgrade is not blocked by a snapshot of versions or script text.
+
+- `@typescript/native` (`npm:typescript@^7`) provides the `tsc` binary (`tsc` 7.0.2). `pnpm build` runs that compiler, then `tsc-alias`, because emitted `@/` aliases are not valid Node imports. `scripts/check-dist-alias.mjs` rejects a `dist/` tree that still contains them. `prepack` builds, and `prepublishOnly` builds and runs `check:dist`.
+- `typescript` (`npm:@typescript/typescript6@^6`) is the JavaScript Compiler API (6.0.2). That package exposes `tsc6` rather than `tsc`, so the TypeScript 7 binary stays on `PATH`. `ts-jest@29` peers on `typescript >=4.3 <7`. `typescript-eslint@8` peers on `typescript >=4.8.4 <6.1.0`. `pnpm dev` runs `ts-node-esm`, which loads the same API. `eslint` loads `eslint.config.ts` through `jiti`.
+- `pnpm generate:schema` builds, then runs `scripts/generate-config-schema.mjs`.
+- `docs/` is a separate app and pins its own TypeScript.
+
+Jest stays on the ESM `ts-jest` preset in `jest.config.cjs`, including the coverage floors and the `@/` mapper. `tests/dependency-security.test.ts` checks the patched `deepmerge` copy inside Jest's tree. A move to Vitest or `node:test` would replace that preset, the floors, and that security test.
+
+`node --experimental-strip-types src/cli.ts` exits 1. Node looks for `src/index.js` and does not rewrite `.js` specifiers or `@/` aliases, so dev and test keep a TypeScript loader.
+
+Measured on 2027-01-01 with Node 24.24.0 and pnpm 11.22.0, using a warm pnpm store:
+
+- `pnpm install --frozen-lockfile`: 2.6s
+- `pnpm build`: 1.35s
+- `pnpm lint`: 3.85s
+- `pnpm test`: Jest reported 26.9s (`--runInBand`, 123 suites)
+- `pnpm run check:dist`: 0.83s
+
+Drop the TypeScript 6 package when `ts-jest` and `typescript-eslint` accept TypeScript 7. Replace Jest when the coverage floors and `tests/dependency-security.test.ts` pass on the new runner.
+
+Pull requests run `mise run lint`, `mise run build`, and `pnpm run check:dist` in `.github/workflows/build.yaml`. Coverage stays in `.github/workflows/test.yaml`. Publish repeats lint, test, build, and `check:dist` in `.github/workflows/npm-publish.yaml`.
+
 ## Tests
 
 - Runner: Jest (`jest.config.cjs` uses `ts-jest` ESM preset)
