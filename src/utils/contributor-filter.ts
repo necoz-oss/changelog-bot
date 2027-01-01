@@ -1,4 +1,5 @@
 import type { ReleaseSection } from '@/types/release.js';
+import { gitHostsForApiBase } from '@/utils/git-remote.js';
 import {
   getReleaseH2Heading,
   markLinesOutsideFencedCode,
@@ -10,6 +11,7 @@ const COLLAPSE_WHITESPACE_RE = /\s+/g;
 const NEW_CONTRIBUTOR_LINE_RE =
   /^[-*]\s+@([A-Za-z0-9-]+(?:\[bot\])?)\s+made their first contribution in\s+(?:(https?:\/\/[^\s/]+)\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+)|#(\d+))\s*$/i;
 const GITHUB_WEB_HOST = 'github.com';
+const GITHUB_SSH_HOST = 'ssh.github.com';
 const BOT_ACCOUNT_TYPE = 'Bot';
 
 /** Repository identity used to scope New Contributors PR URL checks. */
@@ -55,11 +57,11 @@ function normalizeSectionHeading(heading: string): string {
 function getAllowedHosts(apiBase?: string): Set<string> {
   const hosts = new Set<string>([GITHUB_WEB_HOST]);
   if (!apiBase) return hosts;
-  try {
-    const parsed = new URL(apiBase);
-    if (parsed.hostname) hosts.add(parsed.hostname.toLowerCase());
-  } catch {
-    // Ignore malformed API base values and keep the default github.com host.
+  // WHY: Reuse gitHostsForApiBase so GHE.com `api.*` endpoints map to their web
+  // host (e.g. `api.acme.ghe.com` -> `acme.ghe.com`), while excluding the
+  // SSH-only GitHub host that never serves web PR links.
+  for (const host of gitHostsForApiBase(apiBase)) {
+    if (host !== GITHUB_SSH_HOST) hosts.add(host);
   }
   return hosts;
 }
