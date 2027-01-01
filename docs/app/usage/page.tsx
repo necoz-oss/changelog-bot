@@ -188,40 +188,44 @@ export default function UsagePage() {
           <h2 id='regeneration-title'>Regenerating and manual edits</h2>
         </div>
         <p className='section-description'>
-          If the changelog this run reads already has a section for the target
-          version, changelog-bot compares it with the new section. Generated
-          compare links, Full Changelog lines, line endings, and blank lines
-          around the section are ignored. Entries, wording, order, internal
-          blank lines, and trailing spaces must match. When the content differs,
-          the run fails with a regeneration conflict (exit code 65) and leaves
-          the changelog unchanged. Differing content is not merged
-          automatically, so manual edits and entries moved from{' '}
-          <code>[Unreleased]</code> are not overwritten. Update or remove the
-          existing section first to regenerate it. Duplicate sections for the
-          same version also conflict.
+          If <code>CHANGELOG.md</code> already has a section for the target
+          version, changelog-bot compares it with the new section instead of
+          overwriting it.
         </p>
+        <ul className='usage-list'>
+          <li>
+            Generated compare links, Full Changelog lines, line endings, and
+            outer blank lines are ignored.
+          </li>
+          <li>Entries, wording, order, and internal spacing must match.</li>
+          <li>
+            A difference exits with code 65 and leaves <code>CHANGELOG.md</code>{' '}
+            unchanged. Duplicate sections conflict too.
+          </li>
+        </ul>
         <p className='usage-note'>
-          To preview the newly generated release section without modifying{' '}
-          <code>CHANGELOG.md</code>, use <code>--output stdout</code>. It prints
-          only the release section, sends logs to standard error, and does not
-          write the file, push a branch, or open a PR. It still prints the
-          section when the existing release would cause a conflict. To preview
-          the full updated file instead, use <code>--dry-run</code>; a conflict
-          is reported then too.
+          Manual edits and entries moved from <code>[Unreleased]</code> are
+          never merged automatically. Update or remove the existing section
+          before regenerating that version.
         </p>
         <CommandSample
           title='Preview without editing'
+          description='Print only the new release section. Does not modify CHANGELOG.md.'
           code={regenerationPreviewCommand}
         />
         <p className='usage-note'>
-          The conflict check only reads the changelog file this run sees,
-          normally the base branch checkout in a GitHub Actions release
-          workflow. It does not inspect or merge manual edits on an existing
-          open changelog PR branch. Rerunning the same version uses branch{' '}
-          <code>chore/changelog-v&lt;version&gt;</code> and a normal, non-force
-          push. If that branch already exists with manual edits, branch creation
-          or the push fails, and the open PR is left unchanged. Edit the
-          existing PR directly, or close it before rerunning.
+          <code>--output stdout</code> still prints when regeneration would
+          conflict and sends logs to standard error. Use <code>--dry-run</code>{' '}
+          to preview the whole file; a conflict fails it.
+        </p>
+        <p className='usage-note'>
+          The check only reads the changelog this run sees, so edits on an open
+          changelog PR are not merged.
+        </p>
+        <p className='usage-note'>
+          If its <code>chore/changelog-v&lt;version&gt;</code> branch already
+          exists, the push fails. Edit the PR directly or close it before
+          rerunning.
         </p>
       </section>
 
