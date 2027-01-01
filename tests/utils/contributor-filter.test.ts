@@ -58,6 +58,57 @@ describe('contributor-filter utilities', () => {
         { ...IS_KIT_REPO, apiBase: 'https://ghe.example.com/api/v3' },
       ),
     ).toEqual({ handle: 'dependabot[bot]', prNumber: 668 });
+
+    expect(
+      parseNewContributorLine(
+        '* @dependabot[bot] made their first contribution in https://acme.ghe.com/necoz-oss/is-kit/pull/668',
+        { ...IS_KIT_REPO, apiBase: 'https://api.acme.ghe.com' },
+      ),
+    ).toEqual({ handle: 'dependabot[bot]', prNumber: 668 });
+
+    expect(
+      parseNewContributorLine(
+        '* @dependabot[bot] made their first contribution in https://api.acme.ghe.com/necoz-oss/is-kit/pull/668',
+        { ...IS_KIT_REPO, apiBase: 'https://api.acme.ghe.com' },
+      ),
+    ).toBeUndefined();
+
+    expect(
+      parseNewContributorLine(
+        '* @dependabot[bot] made their first contribution in https://ssh.github.com/necoz-oss/is-kit/pull/668',
+        { ...IS_KIT_REPO, apiBase: 'https://api.github.com' },
+      ),
+    ).toBeUndefined();
+  });
+
+  test('excludes confirmed bot entries using GHE.com web host derived from api.* API base', () => {
+    const sections: ReleaseSection[] = [
+      {
+        heading: 'New Contributors',
+        body: [
+          '* @alice made their first contribution in https://acme.ghe.com/necoz-oss/is-kit/pull/10',
+          '* @dependabot[bot] made their first contribution in https://acme.ghe.com/necoz-oss/is-kit/pull/11',
+        ].join('\n'),
+      },
+    ];
+    const metadataByPr = new Map<number, ContributorPrMetadata>([
+      [10, { author: 'alice', authorType: 'User' }],
+      [11, { author: 'dependabot[bot]', authorType: 'Bot' }],
+    ]);
+
+    const result = filterNewContributorsSections(
+      sections,
+      { ...IS_KIT_REPO, apiBase: 'https://api.acme.ghe.com' },
+      metadataByPr,
+    );
+
+    expect(result.excludedCount).toBe(1);
+    expect(result.sections).toEqual([
+      {
+        heading: 'New Contributors',
+        body: '* @alice made their first contribution in https://acme.ghe.com/necoz-oss/is-kit/pull/10',
+      },
+    ]);
   });
 
   test('collects unique PR numbers only outside fenced code blocks in New Contributors sections', () => {
