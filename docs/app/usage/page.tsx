@@ -60,6 +60,14 @@ const checkCommand = [
   '  --check',
 ].join('\n');
 
+const regenerationPreviewCommand = [
+  `pnpm dlx @nyaomaru/changelog-bot@${CLI_VERSION} \\`,
+  '  --release-tag HEAD \\',
+  '  --release-name 1.2.0 \\',
+  '  --changelog-path CHANGELOG.md \\',
+  '  --output stdout',
+].join('\n');
+
 type CommandSampleProps = {
   title: string;
   description?: string;
@@ -172,6 +180,52 @@ export default function UsagePage() {
           Pull Request needs GitHub write access. File updates the changelog in
           your working tree. Stdout writes only the new release section to
           standard output; informational logs go to standard error.
+        </p>
+      </section>
+
+      <section className='usage-section' aria-labelledby='regeneration-title'>
+        <div className='section-heading'>
+          <h2 id='regeneration-title'>Regenerating and manual edits</h2>
+        </div>
+        <p className='section-description'>
+          If <code>CHANGELOG.md</code> already has a section for the target
+          version, changelog-bot compares it with the new section instead of
+          overwriting it.
+        </p>
+        <ul className='usage-list'>
+          <li>
+            Generated compare links, Full Changelog lines, line endings, and
+            outer blank lines are ignored.
+          </li>
+          <li>Entries, wording, order, and internal spacing must match.</li>
+          <li>
+            A difference exits with code 65 and leaves <code>CHANGELOG.md</code>{' '}
+            unchanged. Duplicate sections conflict too.
+          </li>
+        </ul>
+        <p className='usage-note'>
+          Manual edits and entries moved from <code>[Unreleased]</code> are
+          never merged automatically. Update or remove the existing section
+          before regenerating that version.
+        </p>
+        <CommandSample
+          title='Preview without editing'
+          description='Print only the new release section. Does not modify CHANGELOG.md.'
+          code={regenerationPreviewCommand}
+        />
+        <p className='usage-note'>
+          <code>--output stdout</code> still prints when regeneration would
+          conflict and sends logs to standard error. Use <code>--dry-run</code>{' '}
+          to preview the whole file; a conflict fails it.
+        </p>
+        <p className='usage-note'>
+          The check only reads the changelog this run sees, so edits on an open
+          changelog PR are not merged.
+        </p>
+        <p className='usage-note'>
+          If its <code>chore/changelog-v&lt;version&gt;</code> branch already
+          exists, the push fails. Edit the PR directly or close it before
+          rerunning.
         </p>
       </section>
 
