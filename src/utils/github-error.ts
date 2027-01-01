@@ -47,21 +47,32 @@ function extractRetryAfterSeconds(errorCandidate: unknown): number | undefined {
   if (parsedDirect !== undefined) return parsedDirect;
 
   // Body retry_after or retryAfter
-  if (isRecord(errorCandidate.body)) {
-    const bodyCandidate = errorCandidate.body;
-    const bodyRetryAfter =
-      bodyCandidate.retry_after ?? bodyCandidate.retryAfter;
-    const parsedBody = parsePositiveNumber(bodyRetryAfter);
+  const bodyCandidate = isRecord(errorCandidate.body)
+    ? errorCandidate.body
+    : undefined;
+  if (bodyCandidate) {
+    const parsedBody = parsePositiveNumber(
+      bodyCandidate.retry_after ?? bodyCandidate.retryAfter,
+    );
     if (parsedBody !== undefined) return parsedBody;
   }
 
-  if (isRecord(errorCandidate.response)) {
-    const { data, headers } = errorCandidate.response;
-    if (isRecord(data) && isNumber(data.retryAfter)) {
-      return parsePositiveNumber(data.retryAfter);
+  const responseCandidate = isRecord(errorCandidate.response)
+    ? errorCandidate.response
+    : undefined;
+  if (responseCandidate) {
+    const dataCandidate = isRecord(responseCandidate.data)
+      ? responseCandidate.data
+      : undefined;
+    if (dataCandidate && isNumber(dataCandidate.retryAfter)) {
+      return parsePositiveNumber(dataCandidate.retryAfter);
     }
-    if (isRecord(headers)) {
-      return parsePositiveNumber(headers['retry-after']);
+
+    const headersCandidate = isRecord(responseCandidate.headers)
+      ? responseCandidate.headers
+      : undefined;
+    if (headersCandidate) {
+      return parsePositiveNumber(headersCandidate['retry-after']);
     }
   }
 
@@ -72,12 +83,14 @@ function extractErrorMessage(errorCandidate: unknown): string {
   if (isError(errorCandidate)) return errorCandidate.message;
   if (isRecord(errorCandidate)) {
     if (isString(errorCandidate.message)) return errorCandidate.message;
+
     if (isString(errorCandidate.body)) return errorCandidate.body;
-    if (
-      isRecord(errorCandidate.body) &&
-      isString(errorCandidate.body.message)
-    ) {
-      return errorCandidate.body.message;
+
+    const bodyCandidate = isRecord(errorCandidate.body)
+      ? errorCandidate.body
+      : undefined;
+    if (bodyCandidate && isString(bodyCandidate.message)) {
+      return bodyCandidate.message;
     }
   }
   return String(errorCandidate);
