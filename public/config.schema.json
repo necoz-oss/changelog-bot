@@ -62,6 +62,10 @@
       "description": "Include automated changelog-generation and version-bump PRs.",
       "type": "boolean"
     },
+    "excludeBotContributors": {
+      "description": "Exclude confirmed GitHub bot accounts from imported New Contributors sections.",
+      "type": "boolean"
+    },
     "headingLinkStyle": {
       "description": "Link style for the generated version heading (reference|inline|plain).",
       "type": "string",

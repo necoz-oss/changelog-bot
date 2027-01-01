@@ -44,6 +44,7 @@ import type { CategoryAssignments } from '@/types/changelog.js';
 import { validateReleaseResult } from '@/utils/release-validation.js';
 import { filterReleaseDraftByAudience } from '@/utils/audience-filter.js';
 import { excludeReleaseAutomationChanges } from '@/utils/release-automation-filter.js';
+import { resolveNewContributorsFilter } from '@/lib/contributor-filter.js';
 
 const isIncompleteClassificationError = isInstanceOf(
   IncompleteClassificationError,
@@ -221,6 +222,20 @@ export async function buildOutputFromReleaseNotes(
         )
       : ({} as CategoryAssignments);
 
+  let sections = parsedRelease.sections;
+  if (params.excludeBotContributors && sections?.length) {
+    const contributorFilter = await resolveNewContributorsFilter({
+      sections,
+      pullRequestsBySha: params.pullRequestsBySha,
+      owner,
+      repo,
+      token,
+      githubApiBase,
+    });
+    sections = contributorFilter.sections;
+    fallbackReasons.push(...contributorFilter.diagnostics);
+  }
+
   const draft: ReleaseDraft = {
     version,
     date,
@@ -229,7 +244,7 @@ export async function buildOutputFromReleaseNotes(
     excludedChanges,
     fullChangelog: parsedRelease.fullChangelog,
     intro: parsedRelease.intro,
-    sections: parsedRelease.sections,
+    sections,
     sourceChanges,
   };
 

@@ -80,6 +80,7 @@ export async function executeChangelogRun(params: {
     language: cli.language,
     audience: cli.audience,
     includeReleaseAutomation: cli.includeReleaseAutomation,
+    excludeBotContributors: cli.excludeBotContributors,
     customInstructions,
     existingChangelog,
     commitList,

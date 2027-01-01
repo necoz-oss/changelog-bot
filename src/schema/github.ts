@@ -13,6 +13,7 @@ export const GitHubPRInfoSchema = z.object({
   user: z
     .object({
       login: z.string().optional(),
+      type: z.string().optional(),
     })
     .optional(),
   html_url: z.string().optional(),
@@ -27,6 +28,7 @@ export const GitHubIssueInfoSchema = z.object({
   user: z
     .object({
       login: z.string().optional(),
+      type: z.string().optional(),
     })
     .optional(),
   html_url: z.string().optional(),
@@ -39,6 +41,7 @@ export const GitHubCommitPullsItemSchema = z.object({
   user: z
     .object({
       login: z.string().optional(),
+      type: z.string().optional(),
     })
     .optional(),
   html_url: z.string().optional(),

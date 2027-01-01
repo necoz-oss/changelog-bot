@@ -6,6 +6,8 @@ export type PullRef = {
   title?: string;
   /** Optional pull request author for attribution. */
   author?: string;
+  /** Optional GitHub account type for the PR author (e.g. 'Bot', 'User'). */
+  authorType?: string;
   /** Optional pull request URL for linking. */
   url?: string;
 };
@@ -30,6 +32,8 @@ export type GitHubPRInfoResponse = {
   user?: {
     /** GitHub login/username for the PR author. */
     login?: string;
+    /** GitHub account type for the PR author (e.g. 'Bot', 'User'). */
+    type?: string;
   };
   /** HTML URL of the pull request. */
   html_url?: string;
@@ -73,6 +77,8 @@ export type GitHubCommitPullsItem = {
   user?: {
     /** GitHub login/username for the PR author. */
     login?: string;
+    /** GitHub account type for the PR author (e.g. 'Bot', 'User'). */
+    type?: string;
   };
   /** Optional HTML URL of the pull request. */
   html_url?: string;

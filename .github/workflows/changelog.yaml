@@ -36,6 +36,10 @@ on:
         description: "If 'true', include automated changelog-generation and version-bump PRs"
         required: false
         type: string
+      exclude_bot_contributors:
+        description: "If 'true', exclude confirmed GitHub bot accounts from imported New Contributors sections"
+        required: false
+        type: string
       heading_link_style:
         description: 'Link style for the generated version heading (reference|inline|plain)'
         required: false
@@ -162,6 +166,7 @@ jobs:
           output: ${{ inputs.output }}
           audience: ${{ inputs.audience }}
           include-release-automation: ${{ inputs.include_release_automation }}
+          exclude-bot-contributors: ${{ inputs.exclude_bot_contributors }}
           heading-link-style: ${{ inputs.heading_link_style }}
           full-changelog: ${{ inputs.full_changelog }}
           npm-version: ${{ inputs.npm_version }}

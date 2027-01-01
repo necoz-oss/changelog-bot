@@ -57,6 +57,12 @@ export const CliConfigFileSchema = z
       .boolean()
       .optional()
       .describe('Include automated changelog-generation and version-bump PRs.'),
+    excludeBotContributors: z
+      .boolean()
+      .optional()
+      .describe(
+        'Exclude confirmed GitHub bot accounts from imported New Contributors sections.',
+      ),
     headingLinkStyle: z
       .enum(HEADING_LINK_STYLES)
       .optional()

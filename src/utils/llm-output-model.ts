@@ -6,6 +6,8 @@ import { reconcileEditorialOutput } from '@/utils/editorial.js';
 import { validateReleaseResult } from '@/utils/release-validation.js';
 import { filterReleaseDraftByAudience } from '@/utils/audience-filter.js';
 import { removeExcludedReleaseNoteSources } from '@/utils/release-notes.js';
+import { removeExcludedNewContributorLines } from '@/utils/contributor-filter.js';
+import { resolveNewContributorsFilter } from '@/lib/contributor-filter.js';
 import { isNotNil } from '@/utils/is.js';
 import {
   DEFAULT_PR_LABELS,
@@ -117,11 +119,28 @@ export async function buildOutputFromModelOrFallback(
           excludedAutomationPrNumbers.has(exclusion.change.pr)),
     )
     .map((exclusion) => exclusion.change);
-  const releaseBodyForLLM = removeExcludedReleaseNoteSources(
+  let releaseBodyForLLM = removeExcludedReleaseNoteSources(
     releaseBody,
     excludedReleaseNoteSources,
     { owner, repo },
   );
+  if (params.excludeBotContributors && draft.sections?.length) {
+    const contributorFilter = await resolveNewContributorsFilter({
+      sections: draft.sections,
+      pullRequestsBySha,
+      owner,
+      repo,
+      token: params.token,
+      githubApiBase: params.githubApiBase,
+    });
+    draft.sections = contributorFilter.sections;
+    releaseBodyForLLM = removeExcludedNewContributorLines(
+      releaseBodyForLLM,
+      { owner, repo, apiBase: params.githubApiBase },
+      contributorFilter.metadataByPr,
+    );
+    fallbackReasons.push(...contributorFilter.diagnostics);
+  }
   const commitsForLLM = excludedAutomationPrNumbers.size
     ? commitList.filter(
         (commit) =>

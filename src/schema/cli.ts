@@ -39,6 +39,7 @@ export const CliOptionsSchema = z
     output: z.enum(OUTPUT_DESTINATIONS).default(DEFAULT_OUTPUT_DESTINATION),
     audience: z.enum(AUDIENCES).default(DEFAULT_AUDIENCE),
     includeReleaseAutomation: z.boolean().default(false),
+    excludeBotContributors: z.boolean().default(false),
     headingLinkStyle: z
       .enum(HEADING_LINK_STYLES)
       .default(DEFAULT_HEADING_LINK_STYLE),

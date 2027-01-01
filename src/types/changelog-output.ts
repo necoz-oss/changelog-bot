@@ -66,6 +66,8 @@ export type BuildChangelogLlmOutputParams = {
   audience?: Audience;
   /** Retain automated changelog-generation and version-bump PRs. */
   includeReleaseAutomation?: boolean;
+  /** Exclude confirmed GitHub bot accounts from imported New Contributors sections. */
+  excludeBotContributors?: boolean;
 };
 
 /** Result payload for the changelog LLM output builder. */

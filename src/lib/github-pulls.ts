@@ -32,6 +32,7 @@ function toPullRef(pullRequest: GitHubCommitPullsItemParsed): PullRef {
     number: pullRequest.number,
     title: pullRequest.title,
     author: pullRequest.user?.login,
+    ...(pullRequest.user?.type ? { authorType: pullRequest.user.type } : {}),
     url: pullRequest.html_url,
   };
 }
@@ -74,7 +75,9 @@ export async function fetchPRInfo(
   number: number,
   token?: string,
   apiBase: string = GITHUB_API_BASE_DEFAULT,
-): Promise<MetadataLookupResult<{ author?: string; url?: string }>> {
+): Promise<
+  MetadataLookupResult<{ author?: string; authorType?: string; url?: string }>
+> {
   const result = await fetchPullRequestData(
     owner,
     repo,
@@ -89,6 +92,7 @@ export async function fetchPRInfo(
     status: 'success',
     data: {
       author: result.data.user?.login,
+      ...(result.data.user?.type ? { authorType: result.data.user.type } : {}),
       url: result.data.html_url,
     },
   };

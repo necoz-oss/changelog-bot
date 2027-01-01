@@ -48,6 +48,9 @@ inputs:
   include-release-automation:
     description: "If 'true', include automated changelog-generation and version-bump PRs"
     required: false
+  exclude-bot-contributors:
+    description: "If 'true', exclude confirmed GitHub bot accounts from imported New Contributors sections"
+    required: false
   heading-link-style:
     description: 'Link style for the generated version heading (reference|inline|plain)'
     required: false
@@ -142,6 +145,7 @@ runs:
         INPUT_LANGUAGE: ${{ inputs.language }}
         INPUT_AUDIENCE: ${{ inputs.audience }}
         INPUT_INCLUDE_RELEASE_AUTOMATION: ${{ inputs['include-release-automation'] }}
+        INPUT_EXCLUDE_BOT_CONTRIBUTORS: ${{ inputs['exclude-bot-contributors'] }}
         INPUT_HEADING_LINK_STYLE: ${{ inputs['heading-link-style'] }}
         INPUT_FULL_CHANGELOG: ${{ inputs['full-changelog'] }}
         INPUT_INSTRUCTIONS: ${{ inputs.instructions }}
@@ -228,6 +232,11 @@ runs:
           CMD+=(--include-release-automation)
         elif [ "${INPUT_INCLUDE_RELEASE_AUTOMATION:-}" = "false" ]; then
           CMD+=(--no-include-release-automation)
+        fi
+        if [ "${INPUT_EXCLUDE_BOT_CONTRIBUTORS:-}" = "true" ]; then
+          CMD+=(--exclude-bot-contributors)
+        elif [ "${INPUT_EXCLUDE_BOT_CONTRIBUTORS:-}" = "false" ]; then
+          CMD+=(--no-exclude-bot-contributors)
         fi
         if [ -n "${INPUT_HEADING_LINK_STYLE:-}" ]; then
           CMD+=(--heading-link-style "${INPUT_HEADING_LINK_STYLE}")

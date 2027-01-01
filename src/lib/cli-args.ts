@@ -69,6 +69,11 @@ export async function parseCliArgs(
       type: 'boolean',
       describe: 'Include automated changelog-generation and version-bump PRs',
     })
+    .option('exclude-bot-contributors', {
+      type: 'boolean',
+      describe:
+        'Exclude confirmed GitHub bot accounts from imported New Contributors sections',
+    })
     .option('heading-link-style', {
       type: 'string',
       choices: [...HEADING_LINK_STYLES],
@@ -128,6 +133,7 @@ export async function parseCliArgs(
     output: parsed.output as OutputDestination | undefined,
     audience: parsed.audience,
     includeReleaseAutomation: parsed['include-release-automation'],
+    excludeBotContributors: parsed['exclude-bot-contributors'],
     headingLinkStyle: parsed['heading-link-style'],
     fullChangelog: parsed['full-changelog'],
     check: parsed.check,

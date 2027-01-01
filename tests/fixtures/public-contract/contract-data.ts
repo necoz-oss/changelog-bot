@@ -195,6 +195,15 @@ export const PUBLIC_OPTIONS: readonly PublicOption[] = [
       'CLI and config only: opt in to retaining automated changelog-generation and version-bump PRs',
   },
   {
+    purpose: 'Bot contributor mentions',
+    cliFlag: '--exclude-bot-contributors',
+    actionInput: 'exclude-bot-contributors',
+    workflowInput: 'exclude_bot_contributors',
+    configKey: 'excludeBotContributors',
+    kind: 'boolean',
+    defaultValue: false,
+  },
+  {
     purpose: 'Extra instructions',
     cliFlag: '--instructions',
     actionInput: 'instructions',
