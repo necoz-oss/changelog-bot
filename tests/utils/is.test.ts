@@ -9,7 +9,17 @@ import {
   isNumber,
   isReasoningModel,
   isBulletLine,
+  isInstanceOf,
 } from '@/utils/is.js';
+
+class RequiredArguments {
+  constructor(
+    readonly requiredName: string,
+    readonly requiredCount: number,
+  ) {}
+}
+
+const isRequiredArguments = isInstanceOf(RequiredArguments);
 
 describe('is utilities', () => {
   test('isRecord', () => {
@@ -66,6 +76,20 @@ describe('is utilities', () => {
     expect(isFunction(123)).toBe(false);
     expect(isFunction(null)).toBe(false);
     expect(isFunction(undefined)).toBe(false);
+  });
+
+  test('isInstanceOf accepts constructors with required arguments', () => {
+    const instance: unknown = new RequiredArguments('required', 2);
+
+    expect(isRequiredArguments(instance)).toBe(true);
+    expect(
+      isRequiredArguments({ requiredName: 'required', requiredCount: 2 }),
+    ).toBe(false);
+
+    if (isRequiredArguments(instance)) {
+      const narrowed: RequiredArguments = instance;
+      expect(narrowed.requiredName).toBe('required');
+    }
   });
 
   test('isReasoningModel', () => {
