@@ -1,5 +1,13 @@
 name: Version Bump
 
+# Signing credentials:
+# - RELEASE_SIGNING_KEY: secret on the protected `release` environment, which
+#   should allow deployments only from main. Store a dedicated release bot's
+#   OpenSSH private key here and register the matching public key on the bot
+#   GitHub account. Never use a maintainer's personal signing key.
+# - RELEASE_SIGNING_NAME and RELEASE_SIGNING_EMAIL: repository variables for
+#   the bot account that registered the signing key.
+
 on:
   workflow_dispatch:
     inputs:
@@ -16,6 +24,8 @@ permissions:
 
 jobs:
   bump-version:
+    if: github.ref == 'refs/heads/main'
+    environment: release
     runs-on: ubuntu-latest
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -70,25 +80,20 @@ jobs:
       - name: Create new branch
         run: git checkout -b "release/${{ env.new_version }}"
 
-      - name: Configure git (bot identity)
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
       - name: Update remote to use token
         run: |
           git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git remote -v
 
-      - name: Commit & Push changes
-        run: |
-          git add package.json pnpm-lock.yaml || true
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(release): bump version to ${{ env.new_version }}"
-          else
-            echo "No changes to commit"
-          fi
-          git push -u origin "HEAD:release/${{ env.new_version }}"
+      - name: Commit signed release bump
+        env:
+          RELEASE_VERSION: ${{ env.new_version }}
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+          RELEASE_SIGNING_NAME: ${{ vars.RELEASE_SIGNING_NAME }}
+          RELEASE_SIGNING_EMAIL: ${{ vars.RELEASE_SIGNING_EMAIL }}
+        run: node scripts/create-signed-release-commit.mjs "$RELEASE_VERSION"
+
+      - name: Push release branch
+        run: git push -u origin "HEAD:release/${{ env.new_version }}"
 
       - name: Create Pull Request
         run: |
