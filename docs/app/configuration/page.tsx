@@ -131,6 +131,13 @@ const optionGroups: { id: string; title: string; rows: OptionRow[] }[] = [
         defaultValue: '`all`',
       },
       {
+        name: 'excludeBotContributors',
+        description:
+          'Remove only confirmed GitHub bot accounts from imported New Contributors sections. Dependency updates stay unchanged.',
+        values: '`true`, `false`',
+        defaultValue: '`false`',
+      },
+      {
         name: 'noAi',
         description: 'Skip provider calls and use deterministic generation.',
         values: '`true`, `false`',
@@ -284,6 +291,12 @@ const mappings = [
   ],
   ['--output', 'output', 'output', 'output'],
   ['--audience', 'audience', 'audience', 'audience'],
+  [
+    '--exclude-bot-contributors',
+    'excludeBotContributors',
+    'exclude-bot-contributors',
+    'exclude_bot_contributors',
+  ],
   ['—', '—', 'npm-version', 'npm_version'],
   ['—', '—', 'minimum-package-age-days', 'minimum_package_age_days'],
   [
